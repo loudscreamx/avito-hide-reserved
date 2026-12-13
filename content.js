@@ -46,9 +46,14 @@
   const PAGE_RESERVED_RE = /^(?:товар|объявление)\s+(?:зарезервирован|забронирован)/;
 
   // На главной карточки собраны другой разметкой: от бейджа поднимаемся к
-  // ближайшему «карточному» предку — одной ссылке с картинкой и коротким текстом.
-  const MAX_CARD_TEXT = 400;
-  const MAX_CARD_LEVELS = 8;
+  // ячейке сетки. Важно дойти именно до ячейки: если скрыть внутренний блок
+  // (например, только фото), в сетке останется пустая дырка.
+  const MAX_CARD_TEXT = 600;
+  const MAX_CARD_LINKS = 8;
+  const MAX_CARD_WIDTH = 520;
+  const MAX_CARD_HEIGHT = 700;
+  const MIN_CARD_TEXT = 8;
+  const MAX_CARD_LEVELS = 10;
   const HOME_CARD_TAG = 'data-avr-home-card';
 
   // Запасной вариант — текст всей карточки без заголовка и описания.
@@ -112,7 +117,7 @@
     try {
       return chrome.runtime.getManifest().version;
     } catch (_) {
-      return '1.6.0';
+      return '1.6.1';
     }
   }
 
@@ -154,9 +159,31 @@
     return location.pathname === '/' || location.pathname === '';
   }
 
-  // Главная страница: карточка-предок бейджа. Возвращаем последнего предка
-  // с одной ссылкой и картинкой, пока не встретили контейнер с несколькими
-  // ссылками (это уже лента, а не карточка).
+  // Похоже ли на карточку: есть картинка, видимый текст и это не целая лента.
+  function looksLikeCard(el) {
+    const text = el.textContent.length;
+    if (text < MIN_CARD_TEXT || text > MAX_CARD_TEXT) return false;
+    if (!el.querySelector('img')) return false;
+    if (el.querySelectorAll('a[href]').length > MAX_CARD_LINKS) return false;
+    // В jsdom размеров нет (0) — проверка включается только в браузере.
+    const width = el.offsetWidth || 0;
+    const height = el.offsetHeight || 0;
+    if (width > MAX_CARD_WIDTH || height > MAX_CARD_HEIGHT) return false;
+    return true;
+  }
+
+  function hasSiblingOfSameTag(el) {
+    const parent = el.parentElement;
+    if (!parent) return false;
+    for (const sibling of parent.children) {
+      if (sibling !== el && sibling.tagName === el.tagName) return true;
+    }
+    return false;
+  }
+
+  // Карточка = последний «карточный» предок бейджа. Как только у него
+  // появляется сосед того же тега — это ячейка сетки, дальше подниматься
+  // нельзя, иначе скроется целая строка.
   function findCardFromBadge(badge) {
     let el = badge;
     let card = null;
@@ -164,11 +191,12 @@
       el = el.parentElement;
       if (!el || el === document.body || el === document.documentElement) break;
       if (el.matches(ITEM_SELECTOR)) return el;
-      const links = el.querySelectorAll('a[href]');
-      if (links.length > 1) break;
-      if (links.length !== 1 || !el.querySelector('img')) continue;
+      // Дошли до контейнера ленты: ссылок или текста стало слишком много.
       if (el.textContent.length > MAX_CARD_TEXT) break;
+      if (el.querySelectorAll('a[href]').length > MAX_CARD_LINKS) break;
+      if (!looksLikeCard(el)) continue;
       card = el;
+      if (hasSiblingOfSameTag(el)) return el;
     }
     return card;
   }

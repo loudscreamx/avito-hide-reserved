@@ -95,6 +95,45 @@ console.log('\nГлавная: лента не прячется целиком')
   dom.window.close();
 }
 
+console.log('\nГлавная: прячется ячейка сетки, а не внутренний блок');
+
+{
+  // Разметка как в реальной сетке: ячейка → внутренний блок → две ссылки.
+  const cell = (id, title, badge) => `
+    <div class="cell">
+      <div class="inner">
+        <a class="pic" href="/${id}"><img alt=""></a>
+        <a class="title" href="/${id}">${title}</a>
+        ${badge ? `<div class="badge-x"><span>${badge}</span></div>` : ''}
+        <div class="price">1 400 ₽</div>
+      </div>
+    </div>`;
+  const html = `<!doctype html><html><body>
+    <div class="row">
+      ${cell(1, 'Комплект подсвечников (3шт)', 'Забронировано')}
+      ${cell(2, 'Принтер Samsung ML 1510', '')}
+      ${cell(3, 'Кашпо для растений', '')}
+    </div>
+  </body></html>`;
+
+  const dom = await loadContentPage(html, 'https://www.avito.ru/');
+  const doc = dom.window.document;
+  const marked = [...doc.querySelectorAll('[data-avr-reserved="1"]')];
+
+  check(results, 'размечена ровно одна ячейка', marked.length === 1, `размечено ${marked.length}`);
+  check(results, 'это ячейка сетки, а не внутренний блок',
+    marked.length === 1 && marked[0].classList.contains('cell'),
+    marked.length === 1 ? marked[0].className : '—');
+  check(results, 'внутри скрываемого есть и фото, и заголовок',
+    marked.length === 1 && !!marked[0].querySelector('img') && !!marked[0].querySelector('.title'));
+  check(results, 'внутренний блок и ссылка на фото не размечены',
+    !doc.querySelector('.inner').hasAttribute('data-avr-reserved') &&
+    !doc.querySelector('.pic').hasAttribute('data-avr-reserved'));
+  check(results, 'соседние ячейки не тронуты',
+    doc.querySelectorAll('.cell[data-avr-reserved="1"]').length === 1);
+  dom.window.close();
+}
+
 console.log('\nНе главная: переключателя главной нет');
 
 {
