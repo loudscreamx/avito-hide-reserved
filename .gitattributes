@@ -1,0 +1,6 @@
+/.github export-ignore
+/tests export-ignore
+/package.json export-ignore
+/package-lock.json export-ignore
+/.gitignore export-ignore
+/node_modules export-ignore

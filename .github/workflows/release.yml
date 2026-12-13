@@ -1,0 +1,59 @@
+name: Release
+
+# Тег v1.4.0 → проверка тестов → архив avito-hide-reserved.zip в релизе.
+# Ссылка из README (releases/latest/download/avito-hide-reserved.zip)
+# начинает работать сразу после этого workflow.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+
+      - name: Сверить тег с версией в manifest.json
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          version=$(node -p "require('./manifest.json').version")
+          if [ "$tag" != "$version" ]; then
+            echo "::error::Тег $GITHUB_REF_NAME не совпадает с версией $version в manifest.json"
+            exit 1
+          fi
+          echo "Версия $version подтверждена"
+
+      # git archive берёт только файлы из коммита, а .gitattributes
+      # выкидывает из архива тесты, npm-обвязку и .github.
+      - name: Собрать архив
+        run: |
+          git archive --format=zip --prefix=avito-hide-reserved/ \
+            -o avito-hide-reserved.zip HEAD
+          sha256sum avito-hide-reserved.zip | cut -d' ' -f1 > avito-hide-reserved.zip.sha256
+          unzip -l avito-hide-reserved.zip
+
+      - name: Создать релиз и прикрепить архив
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || \
+            gh release create "$GITHUB_REF_NAME" \
+              --title "$GITHUB_REF_NAME" \
+              --generate-notes
+          gh release upload "$GITHUB_REF_NAME" \
+            avito-hide-reserved.zip \
+            avito-hide-reserved.zip.sha256 \
+            --clobber
