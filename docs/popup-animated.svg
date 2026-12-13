@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="744" height="848" viewBox="0 0 372 424" role="img" aria-label="Анимация попапа: счётчик скрытых объявлений и тумблер «Показать скрытые»">
+  <defs>
+    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8fafd"/>
+      <stop offset="1" stop-color="#edf1f8"/>
+    </linearGradient>
+    <filter id="panelShadow" x="-20%" y="-10%" width="140%" height="130%">
+      <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#132036" flood-opacity="0.18"/>
+    </filter>
+    <style>
+      .t { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+      .ink { fill: #121722; }
+      .muted { fill: #5d6a7b; }
+      .soft { fill: #64707e; }
+      .accent { fill: #0066d8; }
+    </style>
+  </defs>
+
+  <rect width="372" height="424" fill="url(#page)"/>
+
+  <g opacity="1">
+    <animate attributeName="opacity" from="0" to="1" dur="0.5s" begin="0s" fill="freeze"/>
+    <animateTransform attributeName="transform" type="translate" from="0 8" to="0 0" dur="0.5s" begin="0s" fill="freeze"/>
+
+    <g filter="url(#panelShadow)">
+      <rect x="12" y="12" width="348" height="400" rx="20" fill="#ffffff" stroke="#e9eff7"/>
+    </g>
+
+    <!-- шапка -->
+    <circle cx="41" cy="34" r="4.5" fill="#0a7cff"/>
+    <circle cx="55" cy="34" r="4.5" fill="#34c759"/>
+    <circle cx="69" cy="34" r="4.5" fill="#7b61ff"/>
+    <circle cx="83" cy="34" r="4.5" fill="#ff5f57"/>
+    <g stroke="#8a97a8" stroke-width="1.8" stroke-linecap="round">
+      <line x1="325" y1="29" x2="335" y2="39"/>
+      <line x1="335" y1="29" x2="325" y2="39"/>
+    </g>
+
+    <!-- сводка -->
+    <rect x="26" y="52" width="320" height="64" rx="16" fill="#edf2f9"/>
+    <rect x="38" y="64" width="40" height="40" rx="12" fill="#ffffff"/>
+    <g transform="translate(48 74) scale(0.833)" fill="none" stroke="#5a7793" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 3l18 18"/>
+      <path d="M10.6 5.2A9.7 9.7 0 0112 5c4.6 0 8.2 3.2 9.5 6.4a12 12 0 01-2.2 3.3"/>
+      <path d="M6.3 7.4A12.4 12.4 0 002.5 11.4C3.8 14.6 7.4 17.8 12 17.8a10 10 0 004.2-.9"/>
+      <path d="M9.9 9.9a3 3 0 004.2 4.2"/>
+    </g>
+    <text class="t ink" x="90" y="78" font-size="14.5" font-weight="700">Скрытые объявления</text>
+
+    <!-- подпись: скрыто -->
+    <g opacity="1">
+      <animate attributeName="opacity" dur="7s" repeatCount="indefinite"
+        keyTimes="0;0.34;0.40;0.72;0.78;1" values="1;1;0;0;1;1"/>
+      <text class="t muted" x="90" y="95" font-size="12">На этой странице:</text>
+      <text class="t muted" x="90" y="110" font-size="12">10 объявлений скрыто</text>
+    </g>
+
+    <!-- подпись: показано -->
+    <g opacity="0">
+      <animate attributeName="opacity" dur="7s" repeatCount="indefinite"
+        keyTimes="0;0.34;0.40;0.72;0.78;1" values="0;0;1;1;0;0"/>
+      <text class="t muted" x="90" y="95" font-size="12">Скрытие выключено:</text>
+      <text class="t muted" x="90" y="110" font-size="12">10 объявлений найдено</text>
+    </g>
+
+    <!-- счётчик -->
+    <g opacity="1">
+      <animate attributeName="opacity" dur="7s" repeatCount="indefinite"
+        keyTimes="0;0.34;0.40;0.72;0.78;1" values="1;1;0.45;0.45;1;1"/>
+      <rect x="292" y="64" width="42" height="28" rx="10" fill="#ffffff"/>
+      <text class="t ink" x="305" y="83" font-size="15" font-weight="700" text-anchor="middle">10</text>
+      <path d="M317 76l4 4 4-4" fill="none" stroke="#64707e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+
+    <rect x="26" y="132" width="320" height="1" fill="#e6ecf4"/>
+
+    <!-- главный тумблер -->
+    <text class="t ink" x="28" y="157" font-size="14" font-weight="700">Показать скрытые</text>
+    <text class="t muted" x="28" y="175" font-size="12">Показывать забронированные</text>
+    <text class="t muted" x="28" y="191" font-size="12">объявления на странице</text>
+
+    <rect id="trackReveal" x="304" y="145" width="42" height="24" rx="12" fill="#8794a7">
+      <animate attributeName="fill" dur="7s" repeatCount="indefinite"
+        keyTimes="0;0.34;0.40;0.72;0.78;1"
+        values="#8794a7;#8794a7;#0a7cff;#0a7cff;#8794a7;#8794a7"/>
+    </rect>
+    <circle id="thumbReveal" cx="316" cy="157" r="9" fill="#ffffff">
+      <animate attributeName="cx" dur="7s" repeatCount="indefinite"
+        keyTimes="0;0.34;0.40;0.72;0.78;1" values="316;316;334;334;316;316"/>
+    </circle>
+
+    <rect x="26" y="206" width="320" height="1" fill="#e6ecf4"/>
+
+    <!-- настройки -->
+    <text class="t ink" x="28" y="231" font-size="12.5" font-weight="600">Скрывать зарезервированные</text>
+    <rect x="304" y="216" width="42" height="24" rx="12" fill="#0a7cff"/>
+    <circle cx="334" cy="228" r="9" fill="#ffffff"/>
+
+    <text class="t ink" x="28" y="265" font-size="12.5" font-weight="600">Плашка на странице</text>
+    <rect x="304" y="250" width="42" height="24" rx="12" fill="#8794a7"/>
+    <circle cx="316" cy="262" r="9" fill="#ffffff"/>
+
+    <text class="t ink" x="28" y="299" font-size="12.5" font-weight="600">Скрывать на главной</text>
+    <rect x="304" y="284" width="42" height="24" rx="12" fill="#0a7cff"/>
+    <circle cx="334" cy="296" r="9" fill="#ffffff"/>
+
+    <!-- подсказка -->
+    <rect x="26" y="318" width="320" height="50" rx="14" fill="#e8f1fd"/>
+    <g>
+      <circle cx="44" cy="336" r="7.5" fill="none" stroke="#0a7cff" stroke-width="1.6"/>
+      <line x1="44" y1="333" x2="44" y2="340" stroke="#0a7cff" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="44" cy="330" r="1" fill="#0a7cff"/>
+    </g>
+    <text class="t" x="60" y="334" font-size="12" fill="#1f4d86">Число скрытых показывается</text>
+    <text class="t" x="60" y="350" font-size="12" fill="#1f4d86">на иконке расширения</text>
+
+    <!-- подвал -->
+    <text class="t accent" x="26" y="392" font-size="12" font-weight="600">Открыть Авито</text>
+    <text class="t soft" x="346" y="392" font-size="12" text-anchor="end">v2.0.2</text>
+  </g>
+</svg>

@@ -97,5 +97,5 @@
 
   <!-- подвал -->
   <text class="t accent" x="26" y="392" font-size="12" font-weight="600">Открыть Авито</text>
-  <text class="t soft" x="346" y="392" font-size="12" text-anchor="end">v2.0.1</text>
+  <text class="t soft" x="346" y="392" font-size="12" text-anchor="end">v2.0.2</text>
 </svg>

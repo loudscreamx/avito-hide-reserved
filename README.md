@@ -52,7 +52,10 @@
 ## Как это выглядит
 
 <p align="center">
-  <img src="docs/popup.svg" alt="Попап расширения: сводка, счётчик скрытых, тумблер «Показать скрытые» и три настройки" width="372">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/popup.svg">
+    <img src="docs/popup-animated.svg" alt="Попап расширения: счётчик скрытых объявлений и тумблер «Показать скрытые»" width="372">
+  </picture>
 </p>
 
 <p align="center"><sub>Попап: сводка по вкладке, «Показать скрытые» и настройки. Число на иконке — сколько объявлений скрыто.</sub></p>
