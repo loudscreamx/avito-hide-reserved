@@ -2,8 +2,11 @@
   "manifest_version": 3,
   "name": "Авито — скрыть зарезервированные",
   "description": "Скрывает объявления с пометкой «Зарезервировано» в поиске, избранном и у продавца на Авито и помечает зарезервированные объявления на их странице.",
-  "version": "1.9.0",
+  "version": "2.0.0",
   "minimum_chrome_version": "109",
+  "background": {
+    "service_worker": "background.js"
+  },
   "permissions": ["storage", "clipboardWrite"],
   "host_permissions": [
     "*://avito.ru/*",

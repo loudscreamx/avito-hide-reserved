@@ -13,16 +13,20 @@ const PAGE = `<!doctype html><html><body>
 </body></html>`;
 
 function chromeStub(stored) {
+  const sent = [];
   return {
+    sent,
     runtime: {
       id: 'test',
       getManifest: () => ({ version: '1.8.1' }),
       lastError: undefined,
       onMessage: { addListener: () => {} },
+      sendMessage: (message) => sent.push(message),
     },
     storage: {
       local: {
-        get: (defaults, done) => done({ ...defaults, ...stored }),
+        // Плашку в этих тестах включаем явно, иначе она скрыта по умолчанию.
+        get: (defaults, done) => done({ ...defaults, showPill: true, uiVersion: 2, ...stored }),
         set: () => {},
       },
       onChanged: { addListener: () => {} },
@@ -47,6 +51,7 @@ async function run(stored) {
     card,
     applied: card !== null && card.style.left !== '',
     style: root ? root.querySelector('style').textContent : '',
+    sent: dom.window.chrome.sent,
   };
 }
 
@@ -68,10 +73,13 @@ console.log('Позиция плашки');
 }
 
 {
-  const { dom, card } = await run({ pillPos: { x: 120, y: 90 }, pillPosVersion: 3 });
+  const { dom, card, sent } = await run({ pillPos: { x: 120, y: 90 }, pillPosVersion: 3 });
   check(results, 'позиция нового формата применяется',
     card !== null && card.style.left === '120px' && card.style.top === '90px',
     `left="${card && card.style.left}" top="${card && card.style.top}"`);
+  check(results, 'счётчик уходит на иконку расширения',
+    sent.some((message) => message.type === 'avr:count' && message.count === 1),
+    JSON.stringify(sent));
   dom.window.close();
 }
 

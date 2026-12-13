@@ -60,6 +60,10 @@
   // не тащим, плашка встаёт на новое место по умолчанию (слева снизу).
   const PILL_POS_VERSION = 3;
 
+  // Версия настроек интерфейса: 2 — плашка на странице по умолчанию выключена,
+  // счётчик живёт на иконке расширения.
+  const UI_VERSION = 2;
+
   // Запасной вариант — текст всей карточки без заголовка и описания.
   const RESERVED_ANY_RE = /(забронирован|зарезервирован|в брони|в резерве)/i;
   const NEGATION_RES = [
@@ -72,7 +76,7 @@
   const state = {
     enabled: false,
     reveal: false,
-    showPill: true,
+    showPill: false,
     pillDismissed: false,
     pageReserved: false,
     hideHome: true,
@@ -99,6 +103,7 @@
   let pillHomeSwitch = null;
   let pillExpanded = false;
   let lastDragAt = 0;
+  let lastReportedCount = -1;
   let pillPos = null;
   let dragState = null;
 
@@ -129,7 +134,7 @@
     try {
       return chrome.runtime.getManifest().version;
     } catch (_) {
-      return '1.9.0';
+      return '2.0.0';
     }
   }
 
@@ -901,10 +906,25 @@
     return `Скрыто: ${count}`;
   }
 
+  // Число на иконке расширения: единственный индикатор, если плашка выключена.
+  function reportBadge(count) {
+    if (!hasChromeApi()) return;
+    if (count === lastReportedCount) return;
+    lastReportedCount = count;
+    try {
+      chrome.runtime.sendMessage({ type: 'avr:count', count }, () => {
+        void chrome.runtime.lastError;
+      });
+    } catch (_) {
+      /* фон недоступен — не критично */
+    }
+  }
+
   function renderPill() {
     if (!pillHost) return;
 
     const count = state.enabled ? countReserved() : 0;
+    reportBadge(count);
     const base =
       state.enabled &&
       state.showPill &&
@@ -997,7 +1017,8 @@
     createPill();
 
     if (!hasChromeApi()) {
-      // Тестовая страница вне расширения — работаем с настройками по умолчанию.
+      // Тестовая страница вне расширения: настройки по умолчанию, плашка видна.
+      state.showPill = true;
       setEnabled(true);
       return;
     }
@@ -1038,14 +1059,26 @@
     chrome.storage.local.get(
       {
         enabled: true,
-        showPill: true,
+        showPill: false,
         hideHome: true,
         pillPos: null,
         pillPosVersion: 0,
+        uiVersion: 0,
       },
       (result) => {
         if (!chrome.runtime.lastError && result) {
-          state.showPill = result.showPill !== false;
+          if (result.uiVersion >= UI_VERSION) {
+            state.showPill = result.showPill === true;
+          } else {
+            // Один раз переводим на новый интерфейс: плашка выключена,
+            // счётчик показывается на иконке расширения.
+            state.showPill = false;
+            try {
+              chrome.storage.local.set({ showPill: false, uiVersion: UI_VERSION });
+            } catch (_) {
+              /* применится при следующем запуске */
+            }
+          }
           state.hideHome = result.hideHome !== false;
           if (
             result.pillPosVersion === PILL_POS_VERSION &&

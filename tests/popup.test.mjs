@@ -10,7 +10,7 @@ const results = [];
 
 const state = {
   tabUrl: 'https://www.avito.ru/moskva/telefony',
-  settings: { enabled: true, showPill: true, hideHome: true },
+  settings: { enabled: true, showPill: false, hideHome: true, uiVersion: 2 },
   sent: [],
   failMessage: false,
   created: [],
@@ -87,6 +87,9 @@ check(results, 'счётчик показывает шесть', $('hiddenCount'
 check(results, 'строка объясняет состояние',
   $('summaryLine').textContent === 'На этой странице: 6 объявлений скрыто', $('summaryLine').textContent);
 check(results, 'подробности спрятаны по умолчанию', $('details').hidden === true);
+check(results, 'по умолчанию про счётчик на иконке',
+  $('noteText').textContent.includes('иконке'), $('noteText').textContent);
+check(results, 'плашка выключена по умолчанию', $('showPill').checked === false);
 
 console.log('\nПопап: подробности');
 
@@ -127,10 +130,10 @@ await wait(30);
 check(results, 'главная выключается и сохраняется', state.settings.hideHome === false);
 check(results, 'строка главной обновляется', $('homeState').textContent === 'выключено');
 
-$('showPill').checked = false;
+$('showPill').checked = true;
 fire($('showPill'), 'change');
 await wait(30);
-check(results, 'счётчик на странице выключается', state.settings.showPill === false);
+check(results, 'плашка включается и сохраняется', state.settings.showPill === true);
 
 console.log('\nПопап: отчёт');
 

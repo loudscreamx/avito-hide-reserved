@@ -46,6 +46,16 @@ function setHomeState() {
   ui.homeState.textContent = ui.hideHome.checked ? 'включено' : 'выключено';
 }
 
+function paintNote() {
+  if (!ui.enabled.checked) {
+    ui.noteText.textContent = 'Скрытие выключено — карточки остаются на месте';
+    return;
+  }
+  ui.noteText.textContent = ui.showPill.checked
+    ? 'Число скрытых дублируется на плашке в углу страницы'
+    : 'Число скрытых показывается на иконке расширения';
+}
+
 /* --------------------------------- состояние --------------------------------- */
 
 function paintIdle(message) {
@@ -147,14 +157,13 @@ function saveSetting(key, value) {
 
 ui.enabled.addEventListener('change', () => {
   saveSetting('enabled', ui.enabled.checked);
-  ui.noteText.textContent = ui.enabled.checked
-    ? 'Настройки сохраняются автоматически'
-    : 'Скрытие выключено — карточки остаются на месте';
+  paintNote();
   setTimeout(refresh, 150);
 });
 
 ui.showPill.addEventListener('change', () => {
   saveSetting('showPill', ui.showPill.checked);
+  paintNote();
 });
 
 ui.hideHome.addEventListener('change', () => {
@@ -230,11 +239,27 @@ try {
 setHomeState();
 paintIdle('Проверяем страницу…');
 
-chrome.storage.local.get({ enabled: true, showPill: true, hideHome: true }, (result) => {
-  const ok = !chrome.runtime.lastError && result;
-  ui.enabled.checked = ok ? result.enabled !== false : true;
-  ui.showPill.checked = ok ? result.showPill !== false : true;
-  ui.hideHome.checked = ok ? result.hideHome !== false : true;
-  setHomeState();
-  refresh();
-});
+const UI_VERSION = 2;
+
+chrome.storage.local.get(
+  { enabled: true, showPill: false, hideHome: true, uiVersion: 0 },
+  (result) => {
+    const ok = !chrome.runtime.lastError && result;
+    ui.enabled.checked = ok ? result.enabled !== false : true;
+    ui.hideHome.checked = ok ? result.hideHome !== false : true;
+
+    if (ok && result.uiVersion >= UI_VERSION) {
+      ui.showPill.checked = result.showPill === true;
+    } else {
+      // Один раз переходим на счётчик на иконке: плашку выключаем.
+      ui.showPill.checked = false;
+      chrome.storage.local.set({ showPill: false, uiVersion: UI_VERSION }, () => {
+        void chrome.runtime.lastError;
+      });
+    }
+
+    setHomeState();
+    paintNote();
+    refresh();
+  }
+);
