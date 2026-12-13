@@ -69,6 +69,7 @@
   let rescanTimer = 0;
   let lastUrl = location.href;
   let pageStatusUrl = '';
+  let pageStatusTries = 0;
 
   let pillHost = null;
   let pillEl = null;
@@ -263,6 +264,7 @@
     if (location.href === lastUrl) return;
     lastUrl = location.href;
     pageStatusUrl = ''; // статус страницы объявления считаем заново
+    pageStatusTries = 0;
     state.pillDismissed = false; // закрытая плашка не тянется на новую страницу
     if (state.reveal) state.reveal = false;
     applyRootState();
@@ -330,6 +332,12 @@
     syncUrl();
     if (location.href !== pageStatusUrl) {
       pageStatusUrl = location.href;
+      pageStatusTries = 1;
+      state.pageReserved = detectPageReserved();
+    } else if (!state.pageReserved && pageStatusTries > 0 && pageStatusTries < 5) {
+      // Блок «Товар зарезервирован» может отрисоваться после гидратации —
+      // повторяем несколько раз, но не бесконечно.
+      pageStatusTries += 1;
       state.pageReserved = detectPageReserved();
     }
     for (const item of document.querySelectorAll(ITEM_SELECTOR)) processItem(item);
