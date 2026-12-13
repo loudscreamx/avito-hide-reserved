@@ -28,9 +28,10 @@ console.log('Плашка: позиция по умолчанию');
   const dom = await loadContentPage(homeHtml, 'https://www.avito.ru/');
   const pill = pillState(dom);
   const style = pill.styleText;
-  check(results, 'плашка по умолчанию справа сверху',
-    /\.card\s*\{[^}]*top:\s*16px/.test(style) && /\.card\s*\{[^}]*right:\s*16px/.test(style),
-    'в .card нет top/right: 16px');
+  check(results, 'плашка по умолчанию слева снизу',
+    /\.card\s*\{[^}]*left:\s*12px/.test(style) && /\.card\s*\{[^}]*bottom:\s*12px/.test(style),
+    'в .card нет left/bottom: 12px');
+  check(results, 'карточка компактная', /width:\s*248px/.test(style), 'ширина не 248px');
   dom.window.close();
 }
 

@@ -57,8 +57,8 @@
   const HOME_CARD_TAG = 'data-avr-home-card';
 
   // Версия формата позиции плашки: после смены дизайна старую позицию
-  // не тащим, плашка встаёт на новое место по умолчанию (справа сверху).
-  const PILL_POS_VERSION = 2;
+  // не тащим, плашка встаёт на новое место по умолчанию (слева снизу).
+  const PILL_POS_VERSION = 3;
 
   // Запасной вариант — текст всей карточки без заголовка и описания.
   const RESERVED_ANY_RE = /(забронирован|зарезервирован|в брони|в резерве)/i;
@@ -126,7 +126,7 @@
     try {
       return chrome.runtime.getManifest().version;
     } catch (_) {
-      return '1.8.0';
+      return '1.8.1';
     }
   }
 
@@ -500,12 +500,12 @@
     }
     .card {
       position: fixed;
-      top: 16px;
-      right: 16px;
+      left: 12px;
+      bottom: 12px;
       z-index: 2147483647;
-      width: 302px;
+      width: 248px;
       max-width: calc(100vw - 24px);
-      padding: 10px 10px 8px;
+      padding: 8px 8px 6px;
       border-radius: 16px;
       background: #ffffff;
       color: #121722;
@@ -522,20 +522,20 @@
       animation: none;
     }
     @keyframes avr-rise {
-      from { opacity: 0; transform: translateY(-6px); }
+      from { opacity: 0; transform: translateY(6px); }
     }
     .head {
       display: grid;
-      grid-template-columns: 28px minmax(0, 1fr) auto 22px;
-      gap: 8px;
+      grid-template-columns: 24px minmax(0, 1fr) auto 20px;
+      gap: 7px;
       align-items: center;
     }
     .tile {
       display: grid;
       place-items: center;
-      width: 28px;
-      height: 28px;
-      border-radius: 9px;
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
       background: #edf2f9;
       color: #5a7793;
     }
@@ -563,10 +563,10 @@
     .count {
       display: grid;
       place-items: center;
-      min-width: 24px;
-      height: 24px;
-      padding: 0 6px;
-      border-radius: 8px;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 5px;
+      border-radius: 7px;
       background: #edf2f9;
       color: #121722;
       font-weight: 700;
@@ -578,8 +578,8 @@
     .close {
       display: grid;
       place-items: center;
-      width: 22px;
-      height: 22px;
+      width: 20px;
+      height: 20px;
       padding: 0;
       border: 0;
       border-radius: 50%;
@@ -594,7 +594,7 @@
     }
     .rule {
       height: 1px;
-      margin: 8px 0 4px;
+      margin: 6px 0 2px;
       border: 0;
       background: #e9eff7;
     }
@@ -602,8 +602,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 5px 2px;
+      gap: 8px;
+      padding: 4px 2px;
       border-radius: 8px;
     }
     .row[hidden] {
