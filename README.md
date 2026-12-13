@@ -13,6 +13,12 @@
 [![Version](https://img.shields.io/badge/version-1.3.0-00AAFF?style=flat-square)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-00AAFF?style=flat-square)](LICENSE)
 
+<br>
+
+<a href="https://github.com/loudscreamx/avito-hide-reserved/releases/latest/download/avito-hide-reserved.zip">
+  <img src="https://img.shields.io/badge/%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C%20%D1%80%D0%B0%D1%81%D1%88%D0%B8%D1%80%D0%B5%D0%BD%D0%B8%D0%B5-00AAFF?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Скачать расширение" height="40">
+</a>
+
 </div>
 
 ---
@@ -43,11 +49,10 @@
 Расширение устанавливается как распакованное — это стандартный способ для
 Chromium-браузеров и Яндекс.Браузера.
 
-1. Скачайте репозиторий: **Code → Download ZIP** и распакуйте архив, либо
-   склонируйте его:
-   ```bash
-   git clone https://github.com/loudscreamx/avito-hide-reserved.git
-   ```
+1. Нажмите **«Скачать расширение»** выше — скачается `avito-hide-reserved.zip`
+   из [последнего релиза](https://github.com/loudscreamx/avito-hide-reserved/releases/latest).
+   Распакуйте архив в любую папку. Все версии доступны в разделе
+   [Releases](https://github.com/loudscreamx/avito-hide-reserved/releases).
 2. Откройте страницу расширений:
    - **Яндекс.Браузер** — `browser://extensions` (или меню → Дополнения);
    - **Chrome** — `chrome://extensions`;
