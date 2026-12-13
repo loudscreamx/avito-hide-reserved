@@ -89,13 +89,16 @@
 
   let pillHost = null;
   let pillEl = null;
-  let pillTitleEl = null;
-  let pillSubEl = null;
-  let pillCountEl = null;
+  let pillExpandBtn = null;
+  let pillTextEl = null;
+  let pillEyeBtn = null;
+  let pillBody = null;
   let pillRevealRow = null;
-  let pillRevealBtn = null;
+  let pillRevealSwitch = null;
   let pillHomeRow = null;
-  let pillHomeBtn = null;
+  let pillHomeSwitch = null;
+  let pillExpanded = false;
+  let lastDragAt = 0;
   let pillPos = null;
   let dragState = null;
 
@@ -126,7 +129,7 @@
     try {
       return chrome.runtime.getManifest().version;
     } catch (_) {
-      return '1.8.1';
+      return '1.9.0';
     }
   }
 
@@ -503,108 +506,105 @@
       left: 12px;
       bottom: 12px;
       z-index: 2147483647;
-      width: 248px;
+      display: flex;
+      flex-direction: column;
       max-width: calc(100vw - 24px);
-      padding: 8px 8px 6px;
-      border-radius: 16px;
+      padding: 4px 4px 4px 10px;
+      border-radius: 999px;
       background: #ffffff;
       color: #121722;
       border: 1px solid #e9eff7;
-      box-shadow: 0 16px 34px -18px rgba(19, 32, 54, 0.42), 0 2px 6px rgba(19, 32, 54, 0.08);
-      font: 12px/1.4 "Avito Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      box-shadow: 0 10px 24px -14px rgba(19, 32, 54, 0.45), 0 1px 3px rgba(19, 32, 54, 0.08);
+      font: 12px/1.35 "Avito Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
       cursor: grab;
-      touch-action: none;
       user-select: none;
-      animation: avr-rise 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation: avr-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+      transition: border-radius 0.16s ease, padding 0.16s ease;
     }
     .card.dragging {
       cursor: grabbing;
-      animation: none;
     }
-    @keyframes avr-rise {
+    .card.expanded {
+      width: 240px;
+      padding: 6px 8px 4px 10px;
+      border-radius: 14px;
+    }
+    .card.static {
+      cursor: default;
+    }
+    @keyframes avr-in {
       from { opacity: 0; transform: translateY(6px); }
     }
-    .head {
-      display: grid;
-      grid-template-columns: 24px minmax(0, 1fr) auto 20px;
-      gap: 7px;
+    .strip {
+      display: flex;
       align-items: center;
+      gap: 2px;
     }
-    .tile {
+    .expand {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin: 0;
+      padding: 4px 4px 4px 0;
+      border: 0;
+      border-radius: 999px;
+      background: none;
+      color: inherit;
+      font: inherit;
+      cursor: inherit;
+    }
+    .dot {
+      flex: 0 0 auto;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #0a7cff;
+      box-shadow: 0 0 0 3px #e5f2ff;
+    }
+    .text {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .icon-btn {
       display: grid;
       place-items: center;
       width: 24px;
       height: 24px;
-      border-radius: 8px;
-      background: #edf2f9;
-      color: #5a7793;
-    }
-    .titles {
-      min-width: 0;
-    }
-    .title {
-      display: block;
-      font-size: 12.5px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .sub {
-      display: block;
-      margin-top: 1px;
-      font-size: 12px;
-      color: #5d6a7b;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .count {
-      display: grid;
-      place-items: center;
-      min-width: 22px;
-      height: 22px;
-      padding: 0 5px;
-      border-radius: 7px;
-      background: #edf2f9;
-      color: #121722;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-    }
-    .count[hidden] {
-      display: none;
-    }
-    .close {
-      display: grid;
-      place-items: center;
-      width: 20px;
-      height: 20px;
       padding: 0;
       border: 0;
       border-radius: 50%;
       background: transparent;
-      color: #7c8a9c;
+      color: #64707e;
       cursor: pointer;
       transition: background 0.15s ease, color 0.15s ease;
     }
-    .close:hover {
+    .icon-btn:hover {
       background: #f1f4f9;
       color: #3b4657;
     }
-    .rule {
-      height: 1px;
-      margin: 6px 0 2px;
-      border: 0;
-      background: #e9eff7;
+    .icon-btn[hidden] {
+      display: none;
+    }
+    .expand:focus-visible,
+    .icon-btn:focus-visible,
+    .switch:focus-visible {
+      outline: 2px solid #0a7cff;
+      outline-offset: 2px;
+    }
+    .body {
+      margin-top: 6px;
+      padding: 6px 4px 2px 0;
+      border-top: 1px solid #e9eff7;
+    }
+    .body[hidden] {
+      display: none;
     }
     .row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 4px 2px;
-      border-radius: 8px;
+      padding: 3px 0;
     }
     .row[hidden] {
       display: none;
@@ -612,13 +612,12 @@
     .label {
       font-size: 12px;
       font-weight: 600;
-      color: #121722;
     }
     .switch {
       position: relative;
       flex: 0 0 auto;
-      width: 36px;
-      height: 20px;
+      width: 34px;
+      height: 18px;
       padding: 0;
       border: 0;
       border-radius: 999px;
@@ -629,17 +628,12 @@
     .switch[aria-checked="true"] {
       background: #0a7cff;
     }
-    .switch:focus-visible,
-    .close:focus-visible {
-      outline: 2px solid #0a7cff;
-      outline-offset: 3px;
-    }
     .thumb {
       position: absolute;
       top: 3px;
       left: 3px;
-      width: 14px;
-      height: 14px;
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
       background: #ffffff;
       box-shadow: 0 1px 2px rgba(19, 32, 54, 0.3);
@@ -701,15 +695,20 @@
     }
   }
 
+  const EYE_SVG =
+    '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M2.5 11.4C3.8 8.2 7.4 5 12 5s8.2 3.2 9.5 6.4C20.2 14.6 16.6 17.8 12 17.8S3.8 14.6 2.5 11.4z"/>' +
+    '<circle cx="12" cy="11.4" r="2.8"/></svg>';
+
   const EYE_OFF_SVG =
-    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
+    '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="M3 3l18 18"/>' +
     '<path d="M10.6 5.2A9.7 9.7 0 0112 5c4.6 0 8.2 3.2 9.5 6.4a12 12 0 01-2.2 3.3"/>' +
     '<path d="M6.3 7.4A12.4 12.4 0 002.5 11.4C3.8 14.6 7.4 17.8 12 17.8a10 10 0 004.2-.9"/>' +
     '<path d="M9.9 9.9a3 3 0 004.2 4.2"/></svg>';
 
   const CROSS_SVG =
-    '<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">' +
+    '<svg viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">' +
     '<path d="M5 5l10 10M15 5L5 15"/></svg>';
 
   function createSwitch(name) {
@@ -723,6 +722,24 @@
     thumb.className = 'thumb';
     button.appendChild(thumb);
     return button;
+  }
+
+  function createIconButton(className, html, label) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = className;
+    button.innerHTML = html;
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    return button;
+  }
+
+  function setExpanded(next) {
+    pillExpanded = Boolean(next) && !pillEl.classList.contains('static');
+    pillEl.classList.toggle('expanded', pillExpanded);
+    pillBody.hidden = !pillExpanded;
+    pillExpandBtn.setAttribute('aria-expanded', pillExpanded ? 'true' : 'false');
+    applyPillPosition();
   }
 
   function createPill() {
@@ -744,62 +761,60 @@
     pillEl.setAttribute('aria-label', 'Скрытие зарезервированных объявлений');
     pillEl.title = 'Плашку можно перетащить';
 
-    const head = document.createElement('div');
-    head.className = 'head';
+    const strip = document.createElement('div');
+    strip.className = 'strip';
 
-    const tile = document.createElement('span');
-    tile.className = 'tile';
-    tile.setAttribute('aria-hidden', 'true');
-    tile.innerHTML = EYE_OFF_SVG;
+    pillExpandBtn = document.createElement('button');
+    pillExpandBtn.type = 'button';
+    pillExpandBtn.className = 'expand';
+    pillExpandBtn.setAttribute('aria-expanded', 'false');
+    pillExpandBtn.setAttribute('aria-controls', 'avr-pill-body');
+    pillExpandBtn.title = 'Настройки плашки';
 
-    const titles = document.createElement('div');
-    titles.className = 'titles';
+    const dot = document.createElement('span');
+    dot.className = 'dot';
 
-    pillTitleEl = document.createElement('span');
-    pillTitleEl.className = 'title';
-    pillTitleEl.textContent = 'Скрытые объявления';
-
-    pillSubEl = document.createElement('span');
-    pillSubEl.className = 'sub';
+    pillTextEl = document.createElement('span');
+    pillTextEl.className = 'text';
     // Скринридеру сообщаем только счётчик, а не всю карточку с кнопками.
-    pillSubEl.setAttribute('role', 'status');
-    pillSubEl.setAttribute('aria-live', 'polite');
+    pillTextEl.setAttribute('role', 'status');
+    pillTextEl.setAttribute('aria-live', 'polite');
 
-    titles.append(pillTitleEl, pillSubEl);
+    pillExpandBtn.append(dot, pillTextEl);
 
-    pillCountEl = document.createElement('span');
-    pillCountEl.className = 'count';
-    pillCountEl.textContent = '0';
+    pillEyeBtn = createIconButton('icon-btn eye', EYE_SVG, 'Показать скрытые объявления');
+    pillEyeBtn.setAttribute('aria-pressed', 'false');
+    pillEyeBtn.addEventListener('click', () => {
+      state.reveal = !state.reveal;
+      applyRootState();
+      renderPill();
+    });
 
-    const closeButton = document.createElement('button');
-    closeButton.type = 'button';
-    closeButton.className = 'close';
-    closeButton.innerHTML = CROSS_SVG;
-    closeButton.title = 'Скрыть плашку до перезагрузки страницы';
-    closeButton.setAttribute('aria-label', 'Скрыть плашку до перезагрузки страницы');
+    const closeButton = createIconButton('icon-btn close', CROSS_SVG, 'Скрыть плашку до перезагрузки');
     closeButton.addEventListener('click', () => {
       state.pillDismissed = true;
       renderPill();
     });
 
-    head.append(tile, titles, pillCountEl, closeButton);
+    strip.append(pillExpandBtn, pillEyeBtn, closeButton);
 
-    const rule = document.createElement('hr');
-    rule.className = 'rule';
+    pillBody = document.createElement('div');
+    pillBody.className = 'body';
+    pillBody.id = 'avr-pill-body';
+    pillBody.hidden = true;
 
-    const revealRow = document.createElement('div');
-    revealRow.className = 'row';
+    pillRevealRow = document.createElement('div');
+    pillRevealRow.className = 'row';
     const revealLabel = document.createElement('span');
     revealLabel.className = 'label';
     revealLabel.textContent = 'Показать скрытые';
-    pillRevealBtn = createSwitch('reveal');
-    pillRevealBtn.addEventListener('click', () => {
+    pillRevealSwitch = createSwitch('reveal');
+    pillRevealSwitch.addEventListener('click', () => {
       state.reveal = !state.reveal;
       applyRootState();
       renderPill();
     });
-    revealRow.append(revealLabel, pillRevealBtn);
-    pillRevealRow = revealRow;
+    pillRevealRow.append(revealLabel, pillRevealSwitch);
 
     pillHomeRow = document.createElement('div');
     pillHomeRow.className = 'row';
@@ -807,19 +822,27 @@
     const homeLabel = document.createElement('span');
     homeLabel.className = 'label';
     homeLabel.textContent = 'Скрывать на главной';
-    pillHomeBtn = createSwitch('home');
-    pillHomeBtn.addEventListener('click', () => {
+    pillHomeSwitch = createSwitch('home');
+    pillHomeSwitch.addEventListener('click', () => {
       state.hideHome = !state.hideHome;
       saveHideHome();
       applyRootState();
       renderPill();
     });
-    pillHomeRow.append(homeLabel, pillHomeBtn);
+    pillHomeRow.append(homeLabel, pillHomeSwitch);
 
-    // Перетаскивание: тянем за карточку, но не за элементы управления.
+    pillBody.append(pillRevealRow, pillHomeRow);
+    pillEl.append(strip, pillBody);
+
+    // Клик по полоске разворачивает настройки, но не мешает перетаскиванию.
+    pillExpandBtn.addEventListener('click', () => {
+      if (Date.now() - lastDragAt < 200) return;
+      setExpanded(!pillExpanded);
+    });
+
     pillEl.addEventListener('pointerdown', (event) => {
       if (event.button !== 0) return;
-      if (event.target.closest('.switch, .close')) return;
+      if (event.target.closest('.icon-btn, .switch')) return;
       const rect = pillEl.getBoundingClientRect();
       dragState = {
         pointerId: event.pointerId,
@@ -856,12 +879,14 @@
       if (pillEl.hasPointerCapture(event.pointerId)) {
         pillEl.releasePointerCapture(event.pointerId);
       }
-      if (moved) savePillPosition();
+      if (moved) {
+        lastDragAt = Date.now();
+        savePillPosition();
+      }
     };
     pillEl.addEventListener('pointerup', finishDrag);
     pillEl.addEventListener('pointercancel', finishDrag);
 
-    pillEl.append(head, rule, pillRevealRow, pillHomeRow);
     shadow.append(style, pillEl);
     document.documentElement.appendChild(pillHost);
 
@@ -870,19 +895,10 @@
     });
   }
 
-  function pluralRu(count, one, few, many) {
-    const mod10 = count % 10;
-    const mod100 = count % 100;
-    if (mod10 === 1 && mod100 !== 11) return one;
-    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
-    return many;
-  }
-
-  function pillSubtitle(count, onHome) {
-    const noun = pluralRu(count, 'объявление', 'объявления', 'объявлений');
-    if (state.reveal) return `${count} ${noun} показано`;
-    if (onHome && !state.hideHome) return `${count} ${noun} найдено`;
-    return `${count} ${noun} скрыто`;
+  function pillLabel(count, onHome) {
+    if (state.reveal) return `Показано: ${count}`;
+    if (onHome && !state.hideHome) return `Найдено: ${count}`;
+    return `Скрыто: ${count}`;
   }
 
   function renderPill() {
@@ -901,30 +917,33 @@
     if (!visible) return;
 
     if (showPageStatus) {
-      pillTitleEl.textContent = 'Объявление зарезервировано';
-      pillSubEl.textContent = 'Авито пометил его как зарезервированное';
-      pillCountEl.hidden = true;
-      pillRevealRow.hidden = true;
-      pillHomeRow.hidden = true;
+      pillEl.classList.add('static');
+      pillEl.title = 'Авито пометил это объявление как зарезервированное';
+      pillTextEl.textContent = 'Объявление зарезервировано';
+      pillEyeBtn.hidden = true;
+      setExpanded(false);
       applyPillPosition();
       return;
     }
 
+    pillEl.classList.remove('static');
+    pillEl.title = 'Плашку можно перетащить';
+
     const onHome = isHomePage();
-    pillCountEl.hidden = false;
-    pillCountEl.textContent = String(count);
-    pillTitleEl.textContent = 'Скрытые объявления';
-    pillSubEl.textContent = pillSubtitle(count, onHome);
+    pillTextEl.textContent = pillLabel(count, onHome);
 
-    pillRevealRow.hidden = false;
-    pillRevealBtn.setAttribute('aria-checked', state.reveal ? 'true' : 'false');
-    pillRevealBtn.title = state.reveal
-      ? 'Вернуть скрытие объявлений'
-      : 'Показать скрытые объявления на этой странице';
+    pillEyeBtn.hidden = false;
+    pillEyeBtn.setAttribute('aria-pressed', state.reveal ? 'true' : 'false');
+    pillEyeBtn.innerHTML = state.reveal ? EYE_OFF_SVG : EYE_SVG;
+    pillEyeBtn.title = state.reveal
+      ? 'Скрыть зарезервированные обратно'
+      : 'Показать скрытые объявления';
+    pillEyeBtn.setAttribute('aria-label', pillEyeBtn.title);
 
+    pillRevealSwitch.setAttribute('aria-checked', state.reveal ? 'true' : 'false');
     pillHomeRow.hidden = !onHome;
-    pillHomeBtn.setAttribute('aria-checked', state.hideHome ? 'true' : 'false');
-    pillHomeBtn.title = state.hideHome
+    pillHomeSwitch.setAttribute('aria-checked', state.hideHome ? 'true' : 'false');
+    pillHomeSwitch.title = state.hideHome
       ? 'Скрывать зарезервированные на главной: включено'
       : 'Скрывать зарезервированные на главной: выключено';
 

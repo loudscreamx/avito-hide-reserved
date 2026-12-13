@@ -31,7 +31,8 @@ console.log('Плашка: позиция по умолчанию');
   check(results, 'плашка по умолчанию слева снизу',
     /\.card\s*\{[^}]*left:\s*12px/.test(style) && /\.card\s*\{[^}]*bottom:\s*12px/.test(style),
     'в .card нет left/bottom: 12px');
-  check(results, 'карточка компактная', /width:\s*248px/.test(style), 'ширина не 248px');
+  check(results, 'в свёрнутом виде это пилюля, а не карточка',
+    /border-radius:\s*999px/.test(style) && /\.card\.expanded\s*\{[^}]*width:\s*240px/.test(style));
   dom.window.close();
 }
 
@@ -48,14 +49,20 @@ console.log('\nГлавная: карточки без data-marker="item"');
   check(results, 'скрытие на главной включено', doc.documentElement.getAttribute('data-avr-hide') === '1');
 
   const pill = pillState(dom);
-  check(results, 'плашка показывает счётчик', pill.visible && pill.text.includes('скрыто'), pill.text);
-  check(results, 'заголовок карточки', pill.title === 'Скрытые объявления', pill.title);
-  check(results, 'счётчик в шапке', pill.count === '1', pill.count);
+  check(results, 'плашка показывает счётчик', pill.visible && pill.text === 'Скрыто: 1', pill.text);
+  check(results, 'по умолчанию свёрнута', pill.expanded === false && pill.bodyHidden === true);
   check(results, 'тумблеры подписаны',
     pill.labels.includes('Показать скрытые') && pill.labels.includes('Скрывать на главной'),
     pill.labels.join(' | '));
   check(results, 'показ выключен', pill.switch('reveal').checked === false);
   check(results, 'скрытие на главной включено', pill.switch('home').checked === true);
+
+  // Клик по полоске раскрывает настройки.
+  clickPill(dom, '.expand');
+  await wait(50);
+  const opened = pillState(dom);
+  check(results, 'клик разворачивает настройки',
+    opened.expanded === true && opened.bodyHidden === false);
 
   // Выключаем скрытие на главной прямо из плашки.
   clickPill(dom, '.switch[data-switch="home"]');
@@ -63,7 +70,7 @@ console.log('\nГлавная: карточки без data-marker="item"');
   const after = pillState(dom);
   check(results, 'после выключения карточки снова видны',
     doc.documentElement.getAttribute('data-avr-hide') === '0');
-  check(results, 'плашка говорит «найдено»', after.text.includes('найдено'), after.text);
+  check(results, 'плашка говорит «Найдено»', after.text === 'Найдено: 1', after.text);
   check(results, 'тумблер главной выключен', after.switch('home').checked === false);
   check(results, 'карточка осталась размеченной', cards[0].getAttribute('data-avr-reserved') === '1');
 
@@ -73,14 +80,14 @@ console.log('\nГлавная: карточки без data-marker="item"');
   const back = pillState(dom);
   check(results, 'тумблер возвращает скрытие',
     doc.documentElement.getAttribute('data-avr-hide') === '1');
-  check(results, 'счётчик снова «скрыто»', back.text.includes('скрыто'), back.text);
+  check(results, 'счётчик снова «Скрыто»', back.text === 'Скрыто: 1', back.text);
 
   // «Показать скрытые» — отдельный тумблер, он не трогает настройку главной.
   clickPill(dom, '.switch[data-switch="reveal"]');
   await wait(50);
   const revealed = pillState(dom);
   check(results, 'показ возвращает карточки', doc.documentElement.getAttribute('data-avr-hide') === '0');
-  check(results, 'подпись про показанные', revealed.text.includes('показано'), revealed.text);
+  check(results, 'подпись про показанные', revealed.text === 'Показано: 1', revealed.text);
   check(results, 'настройка главной не изменилась', revealed.switch('home').checked === true);
   dom.window.close();
 }

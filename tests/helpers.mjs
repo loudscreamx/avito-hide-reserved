@@ -43,24 +43,30 @@ export function pillState(dom) {
   const root = host.shadowRoot;
   const pick = (selector) => (root ? root.querySelector(selector) : null);
   const all = (selector) => (root ? [...root.querySelectorAll(selector)] : []);
-  const text = pick('.sub');
-  const title = pick('.title');
-  const count = pick('.count');
+  const text = pick('.text');
+  const expand = pick('.expand');
+  const body = pick('.body');
+  const eye = pick('.eye');
   const close = root ? root.querySelector('.close') : null;
   const style = root ? root.querySelector('style') : null;
   const switches = all('.switch').map((node) => ({
     name: node.getAttribute('data-switch'),
     checked: node.getAttribute('aria-checked') === 'true',
-    hidden: Boolean(node.hidden || (node.closest('.row') && node.closest('.row').hidden)),
+    hidden: Boolean(
+      node.hidden ||
+        (node.closest('.row') && node.closest('.row').hidden) ||
+        (body && body.hidden)
+    ),
     title: node.title,
   }));
   return {
     exists: true,
     visible: host.style.display !== 'none',
-    title: title ? title.textContent.trim() : '',
     text: text ? text.textContent.trim() : '',
-    count: count ? count.textContent.trim() : '',
-    countHidden: count ? Boolean(count.hidden) : null,
+    expanded: expand ? expand.getAttribute('aria-expanded') === 'true' : null,
+    bodyHidden: body ? Boolean(body.hidden) : null,
+    eyeHidden: eye ? Boolean(eye.hidden) : null,
+    toggleTitle: expand ? expand.title : '',
     switches,
     visibleSwitches: switches.filter((item) => !item.hidden).length,
     switch: (name) => switches.find((item) => item.name === name) || null,
