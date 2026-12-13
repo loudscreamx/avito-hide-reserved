@@ -19,8 +19,6 @@
   <rect width="372" height="424" fill="url(#page)"/>
 
   <g opacity="1">
-    <animate attributeName="opacity" from="0" to="1" dur="0.5s" begin="0s" fill="freeze"/>
-    <animateTransform attributeName="transform" type="translate" from="0 8" to="0 0" dur="0.5s" begin="0s" fill="freeze"/>
 
     <g filter="url(#panelShadow)">
       <rect x="12" y="12" width="348" height="400" rx="20" fill="#ffffff" stroke="#e9eff7"/>

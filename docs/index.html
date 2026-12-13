@@ -125,12 +125,12 @@
     }
 
     .lede {
-      max-width: 60ch;
+      max-width: 54ch;
       margin: 0;
-      font-size: 17.5px;
+      font-size: 18px;
       line-height: 1.62;
       color: var(--muted);
-      text-wrap: pretty;
+      text-wrap: balance;
     }
 
     .chips {
@@ -279,8 +279,11 @@
     .preview {
       display: flex;
       justify-content: center;
-      padding: 24px;
-      border-radius: 20px;
+      width: max-content;
+      max-width: 100%;
+      margin-inline: auto;
+      padding: 14px;
+      border-radius: 24px;
       background: var(--surface);
       border: 1px solid var(--line);
     }
@@ -298,21 +301,21 @@
 
     .steps li {
       counter-increment: step;
-      display: grid;
-      grid-template-columns: 28px 1fr;
-      gap: 14px;
-      padding: 15px 0;
+      position: relative;
+      padding: 15px 0 15px 40px;
       border-bottom: 1px solid var(--line);
       font-size: 15px;
     }
 
     .steps li::before {
       content: counter(step);
+      position: absolute;
+      left: 0;
+      top: 16px;
       font-variant-numeric: tabular-nums;
       font-weight: 700;
       font-size: 13px;
       color: var(--soft);
-      padding-top: 3px;
     }
 
     .fineprint {
@@ -329,6 +332,7 @@
       padding: 2px 6px;
       border-radius: 6px;
       background: color-mix(in srgb, var(--ink) 7%, transparent);
+      white-space: nowrap;
     }
 
     a { color: var(--accent); text-underline-offset: 2px; }
@@ -338,7 +342,7 @@
       flex-wrap: wrap;
       gap: 10px 22px;
       justify-content: space-between;
-      margin-top: 72px;
+      margin-top: 56px;
       padding-top: 20px;
       border-top: 1px solid var(--line);
       font-size: 13px;
@@ -350,6 +354,23 @@
 
     @media (max-width: 560px) {
       .wrap { padding: 24px 16px 56px; }
+
+      /* На узком экране текст в баннере нечитаем — показываем настоящий заголовок. */
+      .hero__banner { display: none; }
+      .hero__title {
+        position: static;
+        width: auto;
+        height: auto;
+        margin: 0;
+        overflow: visible;
+        clip: auto;
+        white-space: normal;
+        font-size: 26px;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+      }
+
       .cta { gap: 12px; padding: 13px 16px; }
       .cta__title { font-size: 16.5px; }
       .cta__chev { display: none; }
@@ -367,7 +388,7 @@
 <body>
   <div class="wrap">
     <header class="hero">
-      <h1 class="sr-only">Авито — скрыть зарезервированные</h1>
+      <h1 class="sr-only hero__title">Авито — скрыть зарезервированные</h1>
 
       <img class="hero__banner" src="banner.svg" alt="Авито — скрыть зарезервированные">
 
