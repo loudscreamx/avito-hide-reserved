@@ -43,13 +43,13 @@
 
   <!-- теги -->
   <g class="t" font-size="14" font-weight="600">
-    <rect x="72" y="334" width="126" height="32" rx="10" fill="#ffffff" stroke="#d9e8f5"/>
-    <text x="135" y="355" text-anchor="middle" fill="#6b3dd6">Manifest V3</text>
+    <rect x="72" y="334" width="126" height="32" rx="10" fill="#e2d6ff" stroke="#d8caff"/>
+    <text x="135" y="355" text-anchor="middle" fill="#3d2a66">Manifest V3</text>
 
-    <rect x="208" y="334" width="252" height="32" rx="10" fill="#ffffff" stroke="#d9e8f5"/>
-    <text x="334" y="355" text-anchor="middle" fill="#0069b4">Chrome · Edge · Яндекс</text>
+    <rect x="208" y="334" width="252" height="32" rx="10" fill="#cdeaff" stroke="#bfe0f7"/>
+    <text x="334" y="355" text-anchor="middle" fill="#16455f">Chrome · Edge · Яндекс</text>
 
-    <rect x="470" y="334" width="64" height="32" rx="10" fill="#ffffff" stroke="#d9e8f5"/>
+    <rect x="470" y="334" width="64" height="32" rx="10" fill="#eef1f6" stroke="#e2e8f1"/>
     <text x="502" y="355" text-anchor="middle" fill="#121722">MIT</text>
   </g>
 
