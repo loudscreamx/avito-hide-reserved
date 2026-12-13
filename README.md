@@ -18,19 +18,19 @@
 
 <p>
   <a href="https://github.com/loudscreamx/avito-hide-reserved/releases/latest/download/avito-hide-reserved.zip">
-    <img src="https://img.shields.io/badge/%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-avito--hide--reserved.zip-067a38?style=for-the-badge&logo=googlechrome&logoColor=white&labelColor=121722" alt="Скачать avito-hide-reserved.zip" height="56">
+    <img src="docs/download.svg" alt="Скачать avito-hide-reserved.zip" width="380" height="76">
   </a>
 </p>
 
-<p><sub>Chrome · Edge · Яндекс Браузер &nbsp;·&nbsp; архив 577 КБ &nbsp;·&nbsp; <a href="https://github.com/loudscreamx/avito-hide-reserved/releases">все версии</a></sub></p>
+<p><sub>Chrome · Edge · Яндекс Браузер &nbsp;·&nbsp; <a href="https://github.com/loudscreamx/avito-hide-reserved/releases">все версии</a></sub></p>
 
 </div>
 
 ---
 
-## Зачем это
+## Задача расширения
 
-Половина подходящих лотов уже забронирована: они занимают место в выдаче, но купить их нельзя. Расширение находит такие объявления и прячет их — в поиске, в избранном, у продавца и на главной. Сколько скрыто на текущей вкладке, видно на иконке расширения: на странице ничего не висит.
+Расширение автоматически находит объявления с пометкой «Зарезервировано» и скрывает их — в поиске, избранном, у продавца и на главной. Количество скрытых объявлений видно на иконке расширения.
 
 ## Возможности
 
