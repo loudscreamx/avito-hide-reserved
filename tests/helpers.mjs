@@ -41,24 +41,36 @@ export function pillState(dom) {
   const host = dom.window.document.getElementById('avr-pill-host');
   if (!host) return { exists: false };
   const root = host.shadowRoot;
-  const text = root ? root.querySelector('.text') : null;
-  const toggle = root ? root.querySelector('.switch') : null;
+  const pick = (selector) => (root ? root.querySelector(selector) : null);
+  const all = (selector) => (root ? [...root.querySelectorAll(selector)] : []);
+  const text = pick('.sub');
+  const title = pick('.title');
+  const count = pick('.count');
   const close = root ? root.querySelector('.close') : null;
   const style = root ? root.querySelector('style') : null;
+  const switches = all('.switch').map((node) => ({
+    name: node.getAttribute('data-switch'),
+    checked: node.getAttribute('aria-checked') === 'true',
+    hidden: Boolean(node.hidden || (node.closest('.row') && node.closest('.row').hidden)),
+    title: node.title,
+  }));
   return {
     exists: true,
     visible: host.style.display !== 'none',
+    title: title ? title.textContent.trim() : '',
     text: text ? text.textContent.trim() : '',
-    switchHidden: toggle ? toggle.hidden : null,
-    switchChecked: toggle ? toggle.getAttribute('aria-checked') : null,
-    switchLabel: toggle && toggle.querySelector('.label') ? toggle.querySelector('.label').textContent : null,
-    switchRole: toggle ? toggle.getAttribute('role') : null,
+    count: count ? count.textContent.trim() : '',
+    countHidden: count ? Boolean(count.hidden) : null,
+    switches,
+    visibleSwitches: switches.filter((item) => !item.hidden).length,
+    switch: (name) => switches.find((item) => item.name === name) || null,
+    labels: all('.label').map((node) => node.textContent.trim()),
     closeSize: close ? [close.offsetWidth, close.offsetHeight] : null,
     styleText: style ? style.textContent : '',
   };
 }
 
-/** Нажать элемент внутри плашки: .switch или .close. */
+/** Нажать элемент внутри плашки: .switch[data-switch="reveal"], .close и т.п. */
 export function clickPill(dom, selector) {
   const host = dom.window.document.getElementById('avr-pill-host');
   const button = host && host.shadowRoot ? host.shadowRoot.querySelector(selector) : null;

@@ -26,8 +26,9 @@ const reserved = await loadContentPage(
 {
   const pill = pillState(reserved);
   check(results, 'плашка «Объявление зарезервировано» показана', pill.visible === true, JSON.stringify(pill));
-  check(results, 'текст плашки верный', pill.text === 'Объявление зарезервировано', pill.text);
-  check(results, 'тумблер на странице объявления скрыт', pill.switchHidden === true);
+  check(results, 'заголовок плашки верный', pill.title === 'Объявление зарезервировано', pill.title);
+  check(results, 'пояснение верное', pill.text.includes('зарезервированное'), pill.text);
+  check(results, 'тумблеры на странице объявления скрыты', pill.visibleSwitches === 0, `видно ${pill.visibleSwitches}`);
   reserved.window.close();
 }
 
@@ -49,7 +50,7 @@ const listPage = await loadContentPage(`<!doctype html><html><body>
 {
   const pill = pillState(listPage);
   check(results, 'на выдаче плашка про счётчик, не про объявление',
-    pill.visible === true && pill.text.includes('Скрыто'), pill.text);
+    pill.visible === true && pill.title === 'Скрытые объявления' && pill.text.includes('скрыто'), pill.text);
   listPage.window.close();
 }
 
@@ -70,7 +71,7 @@ const listPage = await loadContentPage(`<!doctype html><html><body>
   await wait(3600); // периодическая проверка раз в 3 с
   const pill = pillState(late);
   check(results, 'поздно отрисованный статус подхватывается',
-    pill.visible === true && pill.text === 'Объявление зарезервировано', pill.text);
+    pill.visible === true && pill.title === 'Объявление зарезервировано', pill.title);
   late.window.close();
 }
 

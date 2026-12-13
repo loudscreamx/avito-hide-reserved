@@ -29,8 +29,8 @@ console.log('Плашка: позиция по умолчанию');
   const pill = pillState(dom);
   const style = pill.styleText;
   check(results, 'плашка по умолчанию справа сверху',
-    /\.pill\s*\{[^}]*top:\s*16px/.test(style) && /\.pill\s*\{[^}]*right:\s*16px/.test(style),
-    'в .pill нет top/right: 16px');
+    /\.card\s*\{[^}]*top:\s*16px/.test(style) && /\.card\s*\{[^}]*right:\s*16px/.test(style),
+    'в .card нет top/right: 16px');
   dom.window.close();
 }
 
@@ -47,29 +47,40 @@ console.log('\nГлавная: карточки без data-marker="item"');
   check(results, 'скрытие на главной включено', doc.documentElement.getAttribute('data-avr-hide') === '1');
 
   const pill = pillState(dom);
-  check(results, 'плашка показывает счётчик', pill.visible && pill.text.includes('Скрыто'), pill.text);
-  check(results, 'тумблер виден', pill.switchHidden === false);
-  check(results, 'это переключатель для скринридера', pill.switchRole === 'switch');
-  check(results, 'тумблер включён', pill.switchChecked === 'true');
-  check(results, 'тумблер подписан', pill.switchLabel === 'Скрывать', pill.switchLabel);
+  check(results, 'плашка показывает счётчик', pill.visible && pill.text.includes('скрыто'), pill.text);
+  check(results, 'заголовок карточки', pill.title === 'Скрытые объявления', pill.title);
+  check(results, 'счётчик в шапке', pill.count === '1', pill.count);
+  check(results, 'тумблеры подписаны',
+    pill.labels.includes('Показать скрытые') && pill.labels.includes('Скрывать на главной'),
+    pill.labels.join(' | '));
+  check(results, 'показ выключен', pill.switch('reveal').checked === false);
+  check(results, 'скрытие на главной включено', pill.switch('home').checked === true);
 
   // Выключаем скрытие на главной прямо из плашки.
-  clickPill(dom, '.switch');
+  clickPill(dom, '.switch[data-switch="home"]');
   await wait(50);
   const after = pillState(dom);
   check(results, 'после выключения карточки снова видны',
     doc.documentElement.getAttribute('data-avr-hide') === '0');
-  check(results, 'плашка говорит «Показано»', after.text.startsWith('Показано'), after.text);
-  check(results, 'тумблер выключен', after.switchChecked === 'false');
+  check(results, 'плашка говорит «найдено»', after.text.includes('найдено'), after.text);
+  check(results, 'тумблер главной выключен', after.switch('home').checked === false);
   check(results, 'карточка осталась размеченной', cards[0].getAttribute('data-avr-reserved') === '1');
 
   // Повторное нажатие возвращает скрытие.
-  clickPill(dom, '.switch');
+  clickPill(dom, '.switch[data-switch="home"]');
   await wait(50);
   const back = pillState(dom);
   check(results, 'тумблер возвращает скрытие',
     doc.documentElement.getAttribute('data-avr-hide') === '1');
-  check(results, 'счётчик снова «Скрыто»', back.text.startsWith('Скрыто'), back.text);
+  check(results, 'счётчик снова «скрыто»', back.text.includes('скрыто'), back.text);
+
+  // «Показать скрытые» — отдельный тумблер, он не трогает настройку главной.
+  clickPill(dom, '.switch[data-switch="reveal"]');
+  await wait(50);
+  const revealed = pillState(dom);
+  check(results, 'показ возвращает карточки', doc.documentElement.getAttribute('data-avr-hide') === '0');
+  check(results, 'подпись про показанные', revealed.text.includes('показано'), revealed.text);
+  check(results, 'настройка главной не изменилась', revealed.switch('home').checked === true);
   dom.window.close();
 }
 
@@ -142,7 +153,9 @@ console.log('\nНе главная: переключателя главной н
       <div class="styles-galleryBadge-a"><span>Забронировано</span></div></div>
   </body></html>`, 'https://www.avito.ru/moskva/telefony');
   const pill = pillState(dom);
-  check(results, 'на выдаче тоже есть тумблер', pill.switchHidden === false && pill.switchChecked === 'true');
+  check(results, 'на выдаче есть тумблер показа',
+    pill.switch('reveal') !== null && pill.switch('reveal').checked === false);
+  check(results, 'настройки главной на выдаче не видно', pill.switch('home').hidden === true);
   check(results, 'скрытие работает без флага главной',
     dom.window.document.documentElement.getAttribute('data-avr-hide') === '1');
   dom.window.close();
