@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Авито — скрыть зарезервированные</title>
+  <meta name="description" content="Расширение для Chrome, Edge и Яндекс.Браузера: автоматически находит объявления с пометкой «Зарезервировано» и скрывает их в поиске, избранном, у продавца и на главной.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='white'/%3E%3Ccircle cx='12' cy='19' r='6' fill='%2304e061'/%3E%3Ccircle cx='22' cy='20' r='4' fill='%23ff4053'/%3E%3Ccircle cx='13' cy='9' r='2.5' fill='%23965eeb'/%3E%3Ccircle cx='21' cy='11' r='5' fill='%2300aaff'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #121722;
+      --muted: #5d6a7b;
+      --soft: #64707e;
+      --line: #e6ecf4;
+      --card: #ffffff;
+      --green: #04e061;
+      --green-ink: #08240f;
+      --violet: #965eeb;
+      --blue: #00aaff;
+      --red: #ff4053;
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: linear-gradient(180deg, #f6faff 0%, #eaf1f9 100%);
+      color: var(--ink);
+      font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection { background: #cfe4ff; color: #10233d; }
+
+    .wrap { max-width: 960px; margin: 0 auto; padding: 32px 20px 64px; }
+
+    .hero { text-align: center; }
+
+    .banner {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: var(--radius);
+      border: 1px solid #e2ecf7;
+      box-shadow: 0 24px 60px -32px rgba(19, 32, 54, 0.45);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin: 20px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .chip {
+      padding: 6px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .chip--violet { background: #e2d6ff; color: #3d2a66; }
+    .chip--green { background: #c8f2da; color: #14532f; }
+    .chip--blue { background: #cdeaff; color: #16455f; }
+    .chip--red { background: #ffd6dc; color: #6b1c26; }
+    .chip--grey { background: #eef1f6; color: #3a4553; }
+
+    .pitch {
+      max-width: 640px;
+      margin: 22px auto 0;
+      font-size: 17px;
+      color: var(--muted);
+    }
+
+    .cta {
+      display: inline-block;
+      margin: 26px auto 0;
+      text-decoration: none;
+      color: var(--green-ink);
+      background: var(--green);
+      border-radius: 999px;
+      padding: 16px 34px 17px;
+      font-weight: 700;
+      font-size: 18px;
+      box-shadow: 0 16px 34px -18px rgba(6, 122, 56, 0.9);
+      transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease;
+    }
+
+    .cta:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 22px 40px -18px rgba(6, 122, 56, 0.95);
+    }
+
+    .cta span { display: block; font-size: 12.5px; font-weight: 600; opacity: 0.72; margin-top: 3px; }
+
+    .hint { margin: 14px 0 0; font-size: 13.5px; color: var(--soft); }
+
+    h2 {
+      margin: 56px 0 18px;
+      font-size: 24px;
+      letter-spacing: -0.015em;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px 18px 16px;
+    }
+
+    .card h3 {
+      margin: 0 0 6px;
+      font-size: 15.5px;
+      letter-spacing: -0.01em;
+    }
+
+    .card p { margin: 0; font-size: 14px; color: var(--muted); }
+
+    .preview {
+      margin: 18px 0 0;
+      display: flex;
+      justify-content: center;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .preview img { width: 340px; max-width: 100%; height: auto; }
+
+    ol.steps {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: step;
+      display: grid;
+      gap: 10px;
+    }
+
+    ol.steps li {
+      counter-increment: step;
+      position: relative;
+      padding: 14px 16px 14px 52px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      font-size: 14.5px;
+    }
+
+    ol.steps li::before {
+      content: counter(step);
+      position: absolute;
+      left: 16px;
+      top: 13px;
+      width: 24px;
+      height: 24px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: #e8f1fd;
+      color: #16558f;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    code {
+      font-family: ui-monospace, "SF Mono", Consolas, monospace;
+      font-size: 0.92em;
+      background: #eef2f9;
+      border-radius: 6px;
+      padding: 2px 6px;
+    }
+
+    .note {
+      margin: 16px 0 0;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: #e8f1fd;
+      color: #1f4d86;
+      font-size: 13.5px;
+    }
+
+    footer {
+      margin-top: 56px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--soft);
+    }
+
+    footer a { color: #0066d8; text-decoration: none; font-weight: 600; }
+    footer a:hover { text-decoration: underline; }
+
+    :focus-visible { outline: 2px solid #0a7cff; outline-offset: 3px; border-radius: 8px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <img class="banner" src="banner.svg" alt="Авито — скрыть зарезервированные">
+      <ul class="chips">
+        <li class="chip chip--violet">Manifest V3</li>
+        <li class="chip chip--green">Chrome</li>
+        <li class="chip chip--blue">Edge</li>
+        <li class="chip chip--red">Яндекс Браузер</li>
+        <li class="chip chip--grey">MIT</li>
+      </ul>
+      <p class="pitch">
+        Расширение автоматически находит объявления с пометкой «Зарезервировано»
+        и скрывает их — в поиске, избранном, у продавца и на главной.
+        Количество скрытых объявлений видно на иконке расширения.
+      </p>
+      <a class="cta" href="https://github.com/loudscreamx/avito-hide-reserved/releases/latest/download/avito-hide-reserved.zip">
+        Скачать расширение
+        <span>avito-hide-reserved.zip · 50 КБ</span>
+      </a>
+      <p class="hint">Chrome · Edge · Яндекс Браузер · устанавливается как распакованное</p>
+    </header>
+
+    <h2>Что умеет</h2>
+    <div class="grid">
+      <article class="card">
+        <h3>Скрывает в списках</h3>
+        <p>Поиск, избранное и объявления продавца: карточки с бронью исчезают из выдачи.</p>
+      </article>
+      <article class="card">
+        <h3>Работает на главной</h3>
+        <p>Карточки главной собраны другой разметкой — для них отдельный поиск по бейджу.</p>
+      </article>
+      <article class="card">
+        <h3>Страница объявления</h3>
+        <p>Если Авито пишет «Товар зарезервирован», расширение показывает это в плашке.</p>
+      </article>
+      <article class="card">
+        <h3>Счётчик на иконке</h3>
+        <p>Сколько объявлений скрыто на вкладке — на значке расширения, без плашек поверх выдачи.</p>
+      </article>
+      <article class="card">
+        <h3>Без ложных срабатываний</h3>
+        <p>«Резервный диск» и «Резерв снят, продаю» остаются на месте: описание проверяется с отрицаниями.</p>
+      </article>
+      <article class="card">
+        <h3>Без сети</h3>
+        <p>Ни одного запроса: настройки хранятся локально, переписка не читается.</p>
+      </article>
+    </div>
+
+    <h2>Как это выглядит</h2>
+    <div class="preview">
+      <picture>
+        <source media="(prefers-reduced-motion: reduce)" srcset="popup.svg">
+        <img src="popup-animated.svg" alt="Попап расширения: счётчик скрытых объявлений и тумблер «Показать скрытые»">
+      </picture>
+    </div>
+
+    <h2>Установка</h2>
+    <ol class="steps">
+      <li>Скачайте архив кнопкой выше и распакуйте в любую папку.</li>
+      <li>Откройте <code>browser://extensions</code> (Яндекс), <code>chrome://extensions</code> (Chrome) или <code>edge://extensions</code>.</li>
+      <li>Включите <b>Режим разработчика</b> переключателем справа сверху.</li>
+      <li>Нажмите <b>Загрузить распакованное расширение</b> и выберите папку <code>avito-hide-reserved</code>.</li>
+      <li>Обновите вкладку Авито через <b>F5</b>.</li>
+    </ol>
+    <p class="note">
+      Режим разработчика нужен потому, что браузеры разрешают подключать расширения
+      не из магазина только так. Это защита браузера, а не особенность расширения.
+    </p>
+
+    <footer>
+      <span>© 2026 Maria (loudscreamx) · MIT</span>
+      <span>
+        <a href="https://github.com/loudscreamx/avito-hide-reserved">Исходный код</a> ·
+        <a href="https://github.com/loudscreamx/avito-hide-reserved/releases">Релизы</a> ·
+        <a href="https://github.com/loudscreamx/avito-hide-reserved/blob/main/README.md">README</a>
+      </span>
+    </footer>
+  </div>
+</body>
+</html>
