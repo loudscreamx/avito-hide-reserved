@@ -66,8 +66,8 @@
     <circle cx="769.8" cy="73.8" r="3.2" fill="#ff4053"/>
     <circle cx="761.5" cy="64.2" r="2" fill="#965eeb"/>
     <circle cx="768.5" cy="65.4" r="4.4" fill="#00aaff"/>
-    <circle cx="781" cy="56" r="9" fill="#0a7cff" stroke="#ffffff" stroke-width="2"/>
-    <text class="t" x="781" y="59.6" font-size="9.5" font-weight="700" fill="#ffffff" text-anchor="middle">10</text>
+    <circle cx="781" cy="56" r="9" fill="#04e061" stroke="#ffffff" stroke-width="2"/>
+    <text class="t" x="781" y="59.6" font-size="9.5" font-weight="700" fill="#08240f" text-anchor="middle">10</text>
   </g>
   <text class="t" x="794" y="76" font-size="13" fill="#5d6a7b">avito.ru — скрытые зарезервированные</text>
 

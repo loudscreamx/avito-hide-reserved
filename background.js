@@ -4,16 +4,23 @@
  */
 'use strict';
 
-const BADGE_COLOR = '#0a7cff';
+const BADGE_COLOR = '#04e061';
+const BADGE_TEXT_COLOR = '#08240f';
 
 function setBadge(tabId, count) {
   const text = count > 0 ? String(Math.min(count, 999)) : '';
   try {
     chrome.action.setBadgeText({ tabId, text });
+    chrome.action.setTitle({
+      tabId,
+      title: count > 0
+        ? `Авито: скрыто зарезервированных — ${count}`
+        : 'Авито: скрыть зарезервированные',
+    });
     if (!text) return;
     chrome.action.setBadgeBackgroundColor({ tabId, color: BADGE_COLOR });
     if (chrome.action.setBadgeTextColor) {
-      chrome.action.setBadgeTextColor({ tabId, color: '#ffffff' });
+      chrome.action.setBadgeTextColor({ tabId, color: BADGE_TEXT_COLOR });
     }
   } catch (_) {
     /* вкладки уже нет — нечего показывать */

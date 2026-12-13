@@ -17,6 +17,7 @@ const chrome = {
     setBadgeText: (options) => calls.push({ api: 'text', ...options }),
     setBadgeBackgroundColor: (options) => calls.push({ api: 'bg', ...options }),
     setBadgeTextColor: (options) => calls.push({ api: 'textColor', ...options }),
+    setTitle: (options) => calls.push({ api: 'title', ...options }),
   },
   tabs: {
     onUpdated: { addListener: (fn) => (updatedListener = fn) },
@@ -37,8 +38,11 @@ const show = calls.filter((call) => call.api === 'text').pop();
 check(results, 'число скрытых попадает на иконку', show && show.tabId === 7 && show.text === '14',
   JSON.stringify(show));
 check(results, 'фон и цвет текста заданы',
-  calls.some((call) => call.api === 'bg' && call.color === '#0a7cff') &&
-  calls.some((call) => call.api === 'textColor' && call.color === '#ffffff'));
+  calls.some((call) => call.api === 'bg' && call.color === '#04e061') &&
+  calls.some((call) => call.api === 'textColor' && call.color === '#08240f'));
+check(results, 'подсказка при наведении показывает число',
+  calls.some((call) => call.api === 'title' && call.title.includes('14')),
+  JSON.stringify(calls.filter((call) => call.api === 'title').pop()));
 
 messageListener({ type: 'avr:count', count: 0 }, { tab: { id: 7 } }, () => {});
 const cleared = calls.filter((call) => call.api === 'text').pop();

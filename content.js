@@ -134,7 +134,7 @@
     try {
       return chrome.runtime.getManifest().version;
     } catch (_) {
-      return '2.0.1';
+      return '2.0.2';
     }
   }
 
@@ -1104,6 +1104,9 @@
   }
 
   window.addEventListener('pageshow', () => {
+    // Возврат на вкладку или восстановление из bfcache: переотправляем
+    // счётчик, даже если он не изменился — бейдж мог потеряться.
+    lastReportedCount = -1;
     if (state.enabled) scanAll();
   });
 })();
