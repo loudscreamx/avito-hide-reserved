@@ -5,46 +5,132 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Авито — скрыть зарезервированные</title>
   <meta name="description" content="Расширение для Chrome, Edge и Яндекс.Браузера: автоматически находит объявления с пометкой «Зарезервировано» и скрывает их в поиске, избранном, у продавца и на главной.">
+  <meta name="color-scheme" content="light dark">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='white'/%3E%3Ccircle cx='12' cy='19' r='6' fill='%2304e061'/%3E%3Ccircle cx='22' cy='20' r='4' fill='%23ff4053'/%3E%3Ccircle cx='13' cy='9' r='2.5' fill='%23965eeb'/%3E%3Ccircle cx='21' cy='11' r='5' fill='%2300aaff'/%3E%3C/svg%3E">
   <style>
     :root {
       color-scheme: light;
       --ink: #121722;
-      --muted: #5d6a7b;
-      --soft: #64707e;
-      --line: #e6ecf4;
-      --card: #ffffff;
-      --green: #04e061;
-      --green-ink: #08240f;
-      --violet: #965eeb;
-      --blue: #00aaff;
-      --red: #ff4053;
-      --radius: 20px;
+      --muted: #4f5b6a;
+      --soft: #5f6b7a;
+      --line: #dce5ef;
+      --surface: #ffffff;
+      --page-top: #f8fbff;
+      --page-bottom: #e9f0f8;
+      --shadow: 0 26px 60px -34px rgba(19, 32, 54, 0.5);
+      --accent: #0066d8;
+
+      --chip-violet-bg: #e2d6ff;
+      --chip-violet-ink: #3d2a66;
+      --chip-green-bg: #c8f2da;
+      --chip-green-ink: #14532f;
+      --chip-blue-bg: #cdeaff;
+      --chip-blue-ink: #16455f;
+      --chip-red-bg: #ffd6dc;
+      --chip-red-ink: #6b1c26;
+      --chip-grey-bg: #eef1f6;
+      --chip-grey-ink: #3a4553;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --ink: #e9eef6;
+        --muted: #a4b0bf;
+        --soft: #8b97a6;
+        --line: #232c37;
+        --surface: #141b24;
+        --page-top: #0d1117;
+        --page-bottom: #0b0f14;
+        --shadow: 0 26px 60px -34px rgba(0, 0, 0, 0.9);
+        --accent: #7fb6ff;
+
+        --chip-violet-bg: #2a2340;
+        --chip-violet-ink: #cdb8ff;
+        --chip-green-bg: #10331f;
+        --chip-green-ink: #7ff0ab;
+        --chip-blue-bg: #0f2a3d;
+        --chip-blue-ink: #8fd4ff;
+        --chip-red-bg: #3a1a20;
+        --chip-red-ink: #ffb3bd;
+        --chip-grey-bg: #1c242e;
+        --chip-grey-ink: #c3ccd8;
+      }
     }
 
     * { box-sizing: border-box; }
 
+    html { scrollbar-color: var(--soft) transparent; }
+
     body {
       margin: 0;
-      background: linear-gradient(180deg, #f6faff 0%, #eaf1f9 100%);
+      background: linear-gradient(180deg, var(--page-top) 0%, var(--page-bottom) 100%);
       color: var(--ink);
-      font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      font: 16.5px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
+      caret-color: var(--ink);
     }
 
     ::selection { background: #cfe4ff; color: #10233d; }
 
-    .wrap { max-width: 960px; margin: 0 auto; padding: 32px 20px 64px; }
+    @media (prefers-color-scheme: dark) {
+      ::selection { background: #1f4b7a; color: #eaf2ff; }
+    }
 
-    .hero { text-align: center; }
+    :focus-visible {
+      outline: 2px solid #0a7cff;
+      outline-offset: 3px;
+      border-radius: 10px;
+    }
 
-    .banner {
+    .wrap {
+      max-width: 940px;
+      margin: 0 auto;
+      padding: 40px 22px 72px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* ------------------------------- первый экран ------------------------------ */
+
+    .hero {
+      display: grid;
+      gap: 24px;
+      justify-items: center;
+      text-align: center;
+      animation: rise 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(10px); }
+    }
+
+    .hero__banner {
       display: block;
       width: 100%;
       height: auto;
-      border-radius: var(--radius);
-      border: 1px solid #e2ecf7;
-      box-shadow: 0 24px 60px -32px rgba(19, 32, 54, 0.45);
+      border-radius: 22px;
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+    }
+
+    .lede {
+      max-width: 60ch;
+      margin: 0;
+      font-size: 17.5px;
+      line-height: 1.62;
+      color: var(--muted);
+      text-wrap: pretty;
     }
 
     .chips {
@@ -52,172 +138,245 @@
       flex-wrap: wrap;
       gap: 8px;
       justify-content: center;
-      margin: 20px 0 0;
+      margin: 0;
       padding: 0;
       list-style: none;
     }
 
     .chip {
-      padding: 6px 12px;
-      border-radius: 9px;
-      font-size: 13px;
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 12.5px;
       font-weight: 600;
-      border: 1px solid transparent;
+      letter-spacing: 0.01em;
     }
 
-    .chip--violet { background: #e2d6ff; color: #3d2a66; }
-    .chip--green { background: #c8f2da; color: #14532f; }
-    .chip--blue { background: #cdeaff; color: #16455f; }
-    .chip--red { background: #ffd6dc; color: #6b1c26; }
-    .chip--grey { background: #eef1f6; color: #3a4553; }
+    .chip--violet { background: var(--chip-violet-bg); color: var(--chip-violet-ink); }
+    .chip--green { background: var(--chip-green-bg); color: var(--chip-green-ink); }
+    .chip--blue { background: var(--chip-blue-bg); color: var(--chip-blue-ink); }
+    .chip--red { background: var(--chip-red-bg); color: var(--chip-red-ink); }
+    .chip--grey { background: var(--chip-grey-bg); color: var(--chip-grey-ink); }
 
-    .pitch {
-      max-width: 640px;
-      margin: 22px auto 0;
-      font-size: 17px;
-      color: var(--muted);
-    }
+    /* --------------------------------- кнопка --------------------------------- */
 
     .cta {
-      display: inline-block;
-      margin: 26px auto 0;
-      text-decoration: none;
-      color: var(--green-ink);
-      background: var(--green);
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      width: min(520px, 100%);
+      padding: 15px 20px 15px 22px;
       border-radius: 999px;
-      padding: 16px 34px 17px;
-      font-weight: 700;
-      font-size: 18px;
-      box-shadow: 0 16px 34px -18px rgba(6, 122, 56, 0.9);
-      transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease;
+      text-decoration: none;
+      color: inherit;
+      background: var(--surface);
+      isolation: isolate;
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+    }
+
+    .cta::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 2px;
+      background: linear-gradient(100deg, #04e061, #00aaff 34%, #965eeb 66%, #ff4053);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      mask-composite: exclude;
+      z-index: -1;
     }
 
     .cta:hover {
       transform: translateY(-2px);
-      box-shadow: 0 22px 40px -18px rgba(6, 122, 56, 0.95);
+      box-shadow: 0 22px 44px -26px rgba(0, 122, 255, 0.55);
     }
 
-    .cta span { display: block; font-size: 12.5px; font-weight: 600; opacity: 0.72; margin-top: 3px; }
+    .cta:active { transform: translateY(0); }
 
-    .hint { margin: 14px 0 0; font-size: 13.5px; color: var(--soft); }
-
-    h2 {
-      margin: 56px 0 18px;
-      font-size: 24px;
-      letter-spacing: -0.015em;
+    .cta__icon,
+    .cta__chev {
+      flex: 0 0 auto;
+      color: var(--ink);
     }
 
-    .grid {
+    .cta__chev { margin-left: auto; color: var(--soft); }
+
+    .cta__rule {
+      width: 1px;
+      align-self: stretch;
+      margin: 2px 0;
+      background: var(--line);
+    }
+
+    .cta__text {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 14px;
+      gap: 2px;
+      text-align: left;
+      min-width: 0;
     }
 
-    .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 18px 18px 16px;
-    }
-
-    .card h3 {
-      margin: 0 0 6px;
-      font-size: 15.5px;
-      letter-spacing: -0.01em;
-    }
-
-    .card p { margin: 0; font-size: 14px; color: var(--muted); }
-
-    .preview {
-      margin: 18px 0 0;
-      display: flex;
-      justify-content: center;
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: 20px;
-    }
-
-    .preview img { width: 340px; max-width: 100%; height: auto; }
-
-    ol.steps {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      counter-reset: step;
-      display: grid;
-      gap: 10px;
-    }
-
-    ol.steps li {
-      counter-increment: step;
-      position: relative;
-      padding: 14px 16px 14px 52px;
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      font-size: 14.5px;
-    }
-
-    ol.steps li::before {
-      content: counter(step);
-      position: absolute;
-      left: 16px;
-      top: 13px;
-      width: 24px;
-      height: 24px;
-      display: grid;
-      place-items: center;
-      border-radius: 8px;
-      background: #e8f1fd;
-      color: #16558f;
-      font-size: 12.5px;
+    .cta__title {
+      font-size: 19px;
       font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
     }
 
-    code {
-      font-family: ui-monospace, "SF Mono", Consolas, monospace;
-      font-size: 0.92em;
-      background: #eef2f9;
-      border-radius: 6px;
-      padding: 2px 6px;
+    .cta__meta {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--muted);
     }
 
-    .note {
-      margin: 16px 0 0;
-      padding: 14px 16px;
-      border-radius: 14px;
-      background: #e8f1fd;
-      color: #1f4d86;
-      font-size: 13.5px;
-    }
-
-    footer {
-      margin-top: 56px;
-      padding-top: 20px;
-      border-top: 1px solid var(--line);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      justify-content: space-between;
+    .hint {
+      margin: 0;
       font-size: 13px;
       color: var(--soft);
     }
 
-    footer a { color: #0066d8; text-decoration: none; font-weight: 600; }
+    /* --------------------------------- секции --------------------------------- */
+
+    section { margin-top: 76px; }
+
+    h2 {
+      margin: 0 0 20px;
+      font-size: clamp(21px, 1.1vw + 17px, 26px);
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+
+    .abilities {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      column-gap: 44px;
+      border-top: 1px solid var(--line);
+    }
+
+    .abilities li {
+      padding: 18px 0 20px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .abilities h3 {
+      margin: 0 0 4px;
+      font-size: 16px;
+      letter-spacing: -0.01em;
+    }
+
+    .abilities p {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--muted);
+      max-width: 46ch;
+    }
+
+    .preview {
+      display: flex;
+      justify-content: center;
+      padding: 24px;
+      border-radius: 20px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+
+    .preview picture { display: block; }
+    .preview img { width: 340px; max-width: 100%; height: auto; }
+
+    .steps {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: step;
+      border-top: 1px solid var(--line);
+    }
+
+    .steps li {
+      counter-increment: step;
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 14px;
+      padding: 15px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 15px;
+    }
+
+    .steps li::before {
+      content: counter(step);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--soft);
+      padding-top: 3px;
+    }
+
+    .fineprint {
+      margin: 18px 0 0;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--muted);
+      max-width: 66ch;
+    }
+
+    code {
+      font-family: ui-monospace, "SF Mono", Consolas, monospace;
+      font-size: 0.9em;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--ink) 7%, transparent);
+    }
+
+    a { color: var(--accent); text-underline-offset: 2px; }
+
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 22px;
+      justify-content: space-between;
+      margin-top: 72px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--soft);
+    }
+
+    footer a { font-weight: 600; text-decoration: none; }
     footer a:hover { text-decoration: underline; }
 
-    :focus-visible { outline: 2px solid #0a7cff; outline-offset: 3px; border-radius: 8px; }
+    @media (max-width: 560px) {
+      .wrap { padding: 24px 16px 56px; }
+      .cta { gap: 12px; padding: 13px 16px; }
+      .cta__title { font-size: 16.5px; }
+      .cta__chev { display: none; }
+      section { margin-top: 56px; }
+    }
 
     @media (prefers-reduced-motion: reduce) {
-      * { transition: none !important; animation: none !important; }
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
     }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header class="hero">
-      <img class="banner" src="banner.svg" alt="Авито — скрыть зарезервированные">
+      <h1 class="sr-only">Авито — скрыть зарезервированные</h1>
+
+      <img class="hero__banner" src="banner.svg" alt="Авито — скрыть зарезервированные">
+
+      <p class="lede">
+        Расширение автоматически находит объявления с пометкой «Зарезервировано»
+        и скрывает их — в поиске, избранном, у продавца и на главной.
+        Количество скрытых объявлений видно на иконке расширения.
+      </p>
+
       <ul class="chips">
         <li class="chip chip--violet">Manifest V3</li>
         <li class="chip chip--green">Chrome</li>
@@ -225,66 +384,80 @@
         <li class="chip chip--red">Яндекс Браузер</li>
         <li class="chip chip--grey">MIT</li>
       </ul>
-      <p class="pitch">
-        Расширение автоматически находит объявления с пометкой «Зарезервировано»
-        и скрывает их — в поиске, избранном, у продавца и на главной.
-        Количество скрытых объявлений видно на иконке расширения.
-      </p>
+
       <a class="cta" href="https://github.com/loudscreamx/avito-hide-reserved/releases/latest/download/avito-hide-reserved.zip">
-        Скачать расширение
-        <span>avito-hide-reserved.zip · 50 КБ</span>
+        <svg class="cta__icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 4v11"/>
+          <path d="M7.5 10.5L12 15l4.5-4.5"/>
+          <path d="M5 19h14"/>
+        </svg>
+        <span class="cta__rule" aria-hidden="true"></span>
+        <span class="cta__text">
+          <span class="cta__title">Скачать расширение</span>
+          <span class="cta__meta">avito-hide-reserved.zip · 49 КБ</span>
+        </span>
+        <svg class="cta__chev" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 9.5l6 6 6-6"/>
+        </svg>
       </a>
+
       <p class="hint">Chrome · Edge · Яндекс Браузер · устанавливается как распакованное</p>
     </header>
 
-    <h2>Что умеет</h2>
-    <div class="grid">
-      <article class="card">
-        <h3>Скрывает в списках</h3>
-        <p>Поиск, избранное и объявления продавца: карточки с бронью исчезают из выдачи.</p>
-      </article>
-      <article class="card">
-        <h3>Работает на главной</h3>
-        <p>Карточки главной собраны другой разметкой — для них отдельный поиск по бейджу.</p>
-      </article>
-      <article class="card">
-        <h3>Страница объявления</h3>
-        <p>Если Авито пишет «Товар зарезервирован», расширение показывает это в плашке.</p>
-      </article>
-      <article class="card">
-        <h3>Счётчик на иконке</h3>
-        <p>Сколько объявлений скрыто на вкладке — на значке расширения, без плашек поверх выдачи.</p>
-      </article>
-      <article class="card">
-        <h3>Без ложных срабатываний</h3>
-        <p>«Резервный диск» и «Резерв снят, продаю» остаются на месте: описание проверяется с отрицаниями.</p>
-      </article>
-      <article class="card">
-        <h3>Без сети</h3>
-        <p>Ни одного запроса: настройки хранятся локально, переписка не читается.</p>
-      </article>
-    </div>
+    <section aria-labelledby="abilities-title">
+      <h2 id="abilities-title">Что умеет</h2>
+      <ul class="abilities">
+        <li>
+          <h3>Скрывает в списках</h3>
+          <p>Поиск, избранное и объявления продавца: карточки с бронью исчезают из выдачи.</p>
+        </li>
+        <li>
+          <h3>Работает на главной</h3>
+          <p>Карточки главной собраны другой разметкой — для них отдельный поиск по бейджу.</p>
+        </li>
+        <li>
+          <h3>Страница объявления</h3>
+          <p>Если Авито пишет «Товар зарезервирован», расширение показывает это в плашке.</p>
+        </li>
+        <li>
+          <h3>Счётчик на иконке</h3>
+          <p>Сколько скрыто на вкладке — на значке расширения, без плашек поверх выдачи.</p>
+        </li>
+        <li>
+          <h3>Без ложных срабатываний</h3>
+          <p>«Резервный диск» и «Резерв снят, продаю» остаются: описание проверяется с отрицаниями.</p>
+        </li>
+        <li>
+          <h3>Без сети</h3>
+          <p>Ни одного запроса: настройки хранятся локально, переписка не читается.</p>
+        </li>
+      </ul>
+    </section>
 
-    <h2>Как это выглядит</h2>
-    <div class="preview">
-      <picture>
-        <source media="(prefers-reduced-motion: reduce)" srcset="popup.svg">
-        <img src="popup-animated.svg" alt="Попап расширения: счётчик скрытых объявлений и тумблер «Показать скрытые»">
-      </picture>
-    </div>
+    <section aria-labelledby="preview-title">
+      <h2 id="preview-title">Как это выглядит</h2>
+      <div class="preview">
+        <picture>
+          <source media="(prefers-reduced-motion: reduce)" srcset="popup.svg">
+          <img src="popup-animated.svg" alt="Попап расширения: счётчик скрытых объявлений и тумблер «Показать скрытые»">
+        </picture>
+      </div>
+    </section>
 
-    <h2>Установка</h2>
-    <ol class="steps">
-      <li>Скачайте архив кнопкой выше и распакуйте в любую папку.</li>
-      <li>Откройте <code>browser://extensions</code> (Яндекс), <code>chrome://extensions</code> (Chrome) или <code>edge://extensions</code>.</li>
-      <li>Включите <b>Режим разработчика</b> переключателем справа сверху.</li>
-      <li>Нажмите <b>Загрузить распакованное расширение</b> и выберите папку <code>avito-hide-reserved</code>.</li>
-      <li>Обновите вкладку Авито через <b>F5</b>.</li>
-    </ol>
-    <p class="note">
-      Режим разработчика нужен потому, что браузеры разрешают подключать расширения
-      не из магазина только так. Это защита браузера, а не особенность расширения.
-    </p>
+    <section aria-labelledby="install-title">
+      <h2 id="install-title">Установка</h2>
+      <ol class="steps">
+        <li>Скачайте архив кнопкой выше и распакуйте в любую папку.</li>
+        <li>Откройте <code>browser://extensions</code>, <code>chrome://extensions</code> или <code>edge://extensions</code>.</li>
+        <li>Включите «Режим разработчика» переключателем справа сверху.</li>
+        <li>Нажмите «Загрузить распакованное расширение» и выберите папку <code>avito-hide-reserved</code>.</li>
+        <li>Обновите вкладку Авито через <b>F5</b>.</li>
+      </ol>
+      <p class="fineprint">
+        Режим разработчика нужен потому, что браузеры разрешают подключать расширения
+        не из магазина только так. Это защита браузера, а не особенность расширения.
+      </p>
+    </section>
 
     <footer>
       <span>© 2026 Maria (loudscreamx) · MIT</span>

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="460" height="72" viewBox="0 0 460 72" role="img" aria-label="Скачать расширение: avito-hide-reserved.zip, 577 КБ">
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="72" viewBox="0 0 460 72" role="img" aria-label="Скачать расширение: avito-hide-reserved.zip, 49 КБ">
   <defs>
     <linearGradient id="edge" x1="0" y1="0.2" x2="1" y2="0.8">
       <stop offset="0" stop-color="#04e061"/>
@@ -23,7 +23,7 @@
   <line x1="78" y1="22" x2="78" y2="50" stroke="#3a4351" stroke-width="1.5"/>
 
   <text class="t" x="100" y="34" font-size="20" font-weight="700" fill="#ffffff">Скачать расширение</text>
-  <text class="t" x="100" y="54" font-size="12.5" fill="#a8b3c2">avito-hide-reserved.zip · 577 КБ</text>
+  <text class="t" x="100" y="54" font-size="12.5" fill="#a8b3c2">avito-hide-reserved.zip · 49 КБ</text>
 
   <path d="M419 31l9 9 9-9" fill="none" stroke="#8b98aa" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
