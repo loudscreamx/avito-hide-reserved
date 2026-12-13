@@ -1,0 +1,17 @@
+{
+  "name": "avito-hide-reserved",
+  "version": "1.4.0",
+  "private": true,
+  "description": "Расширение, которое скрывает зарезервированные объявления на Авито",
+  "license": "MIT",
+  "scripts": {
+    "lint": "node --check content.js && node --check popup.js && node -e \"JSON.parse(require('fs').readFileSync('manifest.json','utf8'))\"",
+    "test": "npm run lint && node tests/detector.test.mjs && node tests/item-page.test.mjs && node tests/popup.test.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
