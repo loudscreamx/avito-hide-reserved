@@ -40,16 +40,31 @@ export const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 export function pillState(dom) {
   const host = dom.window.document.getElementById('avr-pill-host');
   if (!host) return { exists: false };
-  const text = host.shadowRoot ? host.shadowRoot.querySelector('.text') : null;
-  const button = host.shadowRoot ? host.shadowRoot.querySelector('.button') : null;
-  const close = host.shadowRoot ? host.shadowRoot.querySelector('.close') : null;
+  const root = host.shadowRoot;
+  const text = root ? root.querySelector('.text') : null;
+  const button = root ? root.querySelector('.button') : null;
+  const close = root ? root.querySelector('.close') : null;
+  const home = root ? root.querySelector('.home') : null;
+  const style = root ? root.querySelector('style') : null;
   return {
     exists: true,
     visible: host.style.display !== 'none',
     text: text ? text.textContent.trim() : '',
     buttonHidden: button ? button.hidden : null,
     closeSize: close ? [close.offsetWidth, close.offsetHeight] : null,
+    homeHidden: home ? home.hidden : null,
+    homePressed: home ? home.getAttribute('aria-pressed') : null,
+    styleText: style ? style.textContent : '',
   };
+}
+
+/** Нажать кнопку внутри плашки: .button, .home или .close. */
+export function clickPill(dom, selector) {
+  const host = dom.window.document.getElementById('avr-pill-host');
+  const button = host && host.shadowRoot ? host.shadowRoot.querySelector(selector) : null;
+  if (!button) throw new Error(`в плашке нет элемента ${selector}`);
+  button.dispatchEvent(new dom.window.Event('click'));
+  return button;
 }
 
 /** Мини-раннер: печатает строку на каждый кейс и возвращает число провалов. */

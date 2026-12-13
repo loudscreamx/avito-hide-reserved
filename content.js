@@ -45,6 +45,12 @@
   // Страница объявления: Авито пишет «Товар зарезервирован» отдельным блоком.
   const PAGE_RESERVED_RE = /^(?:товар|объявление)\s+(?:зарезервирован|забронирован)/;
 
+  // На главной карточки собраны другой разметкой: от бейджа поднимаемся к
+  // ближайшему «карточному» предку — одной ссылке с картинкой и коротким текстом.
+  const MAX_CARD_TEXT = 400;
+  const MAX_CARD_LEVELS = 8;
+  const HOME_CARD_TAG = 'data-avr-home-card';
+
   // Запасной вариант — текст всей карточки без заголовка и описания.
   const RESERVED_ANY_RE = /(забронирован|зарезервирован|в брони|в резерве)/i;
   const NEGATION_RES = [
@@ -60,6 +66,7 @@
     showPill: true,
     pillDismissed: false,
     pageReserved: false,
+    hideHome: true,
   };
 
   const checkedSignatures = new WeakMap(); // элемент -> подпись содержимого
@@ -75,6 +82,7 @@
   let pillEl = null;
   let pillTextEl = null;
   let pillButton = null;
+  let pillHomeButton = null;
   let pillPos = null;
   let dragState = null;
 
@@ -105,7 +113,7 @@
     try {
       return chrome.runtime.getManifest().version;
     } catch (_) {
-      return '1.4.0';
+      return '1.5.0';
     }
   }
 
@@ -141,6 +149,54 @@
 
   function isItemPage() {
     return !!document.querySelector(ITEM_VIEW_SELECTOR);
+  }
+
+  function isHomePage() {
+    return location.pathname === '/' || location.pathname === '';
+  }
+
+  // Главная страница: карточка-предок бейджа. Возвращаем последнего предка
+  // с одной ссылкой и картинкой, пока не встретили контейнер с несколькими
+  // ссылками (это уже лента, а не карточка).
+  function findCardFromBadge(badge) {
+    let el = badge;
+    let card = null;
+    for (let depth = 0; depth < MAX_CARD_LEVELS; depth += 1) {
+      el = el.parentElement;
+      if (!el || el === document.body || el === document.documentElement) break;
+      if (el.matches(ITEM_SELECTOR)) return el;
+      const links = el.querySelectorAll('a[href]');
+      if (links.length > 1) break;
+      if (links.length !== 1 || !el.querySelector('img')) continue;
+      if (el.textContent.length > MAX_CARD_TEXT) break;
+      card = el;
+    }
+    return card;
+  }
+
+  // На главной скрытие выключается своим флагом, поэтому карточки размечаем
+  // всегда — иначе плашке нечего было бы показать и переключать.
+  function markHomeCards() {
+    const found = new Set();
+    for (const badge of document.querySelectorAll(BADGE_SELECTOR)) {
+      const text = normalize(badge.textContent);
+      if (!text || text.length > 60) continue;
+      if (!RESERVED_BADGE_RE.test(text)) continue;
+      const card = findCardFromBadge(badge);
+      if (card) found.add(card);
+    }
+
+    for (const el of document.querySelectorAll(
+      `[${RESERVED_ATTR}="1"][${HOME_CARD_TAG}="1"]`
+    )) {
+      if (found.has(el)) continue;
+      el.removeAttribute(RESERVED_ATTR);
+      el.removeAttribute(HOME_CARD_TAG);
+    }
+    for (const card of found) {
+      card.setAttribute(RESERVED_ATTR, '1');
+      card.setAttribute(HOME_CARD_TAG, '1');
+    }
   }
 
   // Блок «Товар зарезервирован» на странице объявления. Считаем один раз
@@ -340,6 +396,7 @@
       pageStatusTries += 1;
       state.pageReserved = detectPageReserved();
     }
+    if (isHomePage()) markHomeCards();
     for (const item of document.querySelectorAll(ITEM_SELECTOR)) processItem(item);
     renderPill();
   }
@@ -379,6 +436,8 @@
       version: getVersion(),
       enabled: state.enabled,
       reveal: state.reveal,
+      home: isHomePage(),
+      hideHome: state.hideHome,
       url: location.href,
       items: document.querySelectorAll(ITEM_SELECTOR).length,
       hidden: countReserved(),
@@ -405,8 +464,8 @@
     }
     .pill {
       position: fixed;
-      left: 16px;
-      bottom: 16px;
+      top: 16px;
+      right: 16px;
       z-index: 2147483647;
       display: flex;
       align-items: center;
@@ -480,6 +539,31 @@
       display: none;
     }
     .button:focus-visible {
+      outline: 2px solid #00aaff;
+      outline-offset: 2px;
+    }
+    .home {
+      flex: 0 0 auto;
+      appearance: none;
+      border: 1px solid #d7e3ee;
+      margin: 0;
+      padding: 5px 9px;
+      border-radius: 8px;
+      background: #f4f9ff;
+      color: #0076b3;
+      font: 600 11px/1 "Avito Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .home[aria-pressed="false"] {
+      background: #f2f2f2;
+      border-color: #e0e0e0;
+      color: #8a8a8a;
+    }
+    .home[hidden] {
+      display: none;
+    }
+    .home:focus-visible {
       outline: 2px solid #00aaff;
       outline-offset: 2px;
     }
@@ -582,7 +666,29 @@
     pillButton.type = 'button';
     pillButton.className = 'button';
     pillButton.addEventListener('click', () => {
-      state.reveal = !state.reveal;
+      if (hidingActive()) {
+        state.reveal = true;
+      } else {
+        state.reveal = false;
+        if (isHomePage() && !state.hideHome) {
+          state.hideHome = true;
+          saveHideHome();
+        }
+      }
+      applyRootState();
+      renderPill();
+    });
+
+    // Отдельный переключатель главной прямо в плашке: на главной Авито
+    // раскладка другая, и скрывать там хочется не всегда.
+    pillHomeButton = document.createElement('button');
+    pillHomeButton.type = 'button';
+    pillHomeButton.className = 'home';
+    pillHomeButton.textContent = 'Главная';
+    pillHomeButton.title = 'Скрывать зарезервированные на главной странице';
+    pillHomeButton.addEventListener('click', () => {
+      state.hideHome = !state.hideHome;
+      saveHideHome();
       applyRootState();
       renderPill();
     });
@@ -601,7 +707,7 @@
     // Перетаскивание плашки, чтобы она не закрывала элементы Авито.
     pillEl.addEventListener('pointerdown', (event) => {
       if (event.button !== 0) return;
-      if (event.target.closest('.button, .close')) return;
+      if (event.target.closest('.button, .close, .home')) return;
       const rect = pillEl.getBoundingClientRect();
       dragState = {
         pointerId: event.pointerId,
@@ -643,7 +749,7 @@
     pillEl.addEventListener('pointerup', finishDrag);
     pillEl.addEventListener('pointercancel', finishDrag);
 
-    pillEl.append(dot, pillTextEl, pillButton, closeButton);
+    pillEl.append(dot, pillTextEl, pillHomeButton, pillButton, closeButton);
     shadow.append(style, pillEl);
     document.documentElement.appendChild(pillHost);
 
@@ -671,14 +777,26 @@
       pillTextEl.textContent = 'Объявление зарезервировано';
       pillTextEl.title = 'Авито помечает это объявление как зарезервированное';
       pillButton.hidden = true;
+      pillHomeButton.hidden = true;
       applyPillPosition();
       return;
     }
+
+    const onHome = isHomePage();
+    pillHomeButton.hidden = !onHome;
+    pillHomeButton.setAttribute('aria-pressed', state.hideHome ? 'true' : 'false');
+    pillHomeButton.title = state.hideHome
+      ? 'Скрывать зарезервированные на главной: включено'
+      : 'Скрывать зарезервированные на главной: выключено';
 
     pillButton.hidden = false;
     if (state.reveal) {
       pillTextEl.innerHTML = `Показаны все · <b>${count}</b>`;
       pillTextEl.title = `Показаны все объявления, зарезервированных: ${count}`;
+      pillButton.textContent = 'Скрыть';
+    } else if (onHome && !state.hideHome) {
+      pillTextEl.innerHTML = `Найдено: <b>${count}</b>`;
+      pillTextEl.title = `Найдено зарезервированных: ${count} — скрытие на главной выключено`;
       pillButton.textContent = 'Скрыть';
     } else {
       pillTextEl.innerHTML = `Скрыто: <b>${count}</b>`;
@@ -690,11 +808,27 @@
 
   /* ------------------------------ состояние ------------------------------ */
 
+  // Скрытие включено, если расширение активно, пользователь не нажал
+  // «Показать» и на главной не выключен отдельный переключатель.
+  function hidingActive() {
+    return state.enabled && !state.reveal && (!isHomePage() || state.hideHome);
+  }
+
+  function saveHideHome() {
+    if (!hasChromeApi()) return;
+    try {
+      chrome.storage.local.set({ hideHome: state.hideHome });
+    } catch (_) {
+      /* настройка применится после перезагрузки */
+    }
+  }
+
   function applyRootState() {
     const root = document.documentElement;
     if (!root) return;
     root.setAttribute('data-avr-enabled', state.enabled ? '1' : '0');
     root.setAttribute('data-avr-reveal', state.reveal ? '1' : '0');
+    root.setAttribute('data-avr-hide', hidingActive() ? '1' : '0');
   }
 
   function setEnabled(next) {
@@ -727,6 +861,11 @@
     chrome.storage.onChanged.addListener((changes, areaName) => {
       if (areaName !== 'local') return;
       if (changes.enabled) setEnabled(changes.enabled.newValue !== false);
+      if (changes.hideHome) {
+        state.hideHome = changes.hideHome.newValue !== false;
+        applyRootState();
+        renderPill();
+      }
       if (changes.showPill) {
         state.showPill = changes.showPill.newValue !== false;
         renderPill();
@@ -746,19 +885,23 @@
       return false;
     });
 
-    chrome.storage.local.get({ enabled: true, showPill: true, pillPos: null }, (result) => {
-      if (!chrome.runtime.lastError && result) {
-        state.showPill = result.showPill !== false;
-        if (
-          result.pillPos &&
-          Number.isFinite(result.pillPos.x) &&
-          Number.isFinite(result.pillPos.y)
-        ) {
-          pillPos = { x: result.pillPos.x, y: result.pillPos.y };
+    chrome.storage.local.get(
+      { enabled: true, showPill: true, hideHome: true, pillPos: null },
+      (result) => {
+        if (!chrome.runtime.lastError && result) {
+          state.showPill = result.showPill !== false;
+          state.hideHome = result.hideHome !== false;
+          if (
+            result.pillPos &&
+            Number.isFinite(result.pillPos.x) &&
+            Number.isFinite(result.pillPos.y)
+          ) {
+            pillPos = { x: result.pillPos.x, y: result.pillPos.y };
+          }
         }
+        setEnabled(!chrome.runtime.lastError && result ? result.enabled !== false : true);
       }
-      setEnabled(!chrome.runtime.lastError && result ? result.enabled !== false : true);
-    });
+    );
   }
 
   if (document.documentElement.getAttribute('data-avr-init') === '1') return;

@@ -1,4 +1,5 @@
-/* Скрываем только карточки, помеченные скриптом как зарезервированные. */
-html[data-avr-enabled="1"][data-avr-reveal="0"] [data-avr-reserved="1"] {
+/* Скрываем только карточки, помеченные скриптом как зарезервированные.
+   root[data-avr-hide] уже учитывает «Показать» и переключатель главной. */
+html[data-avr-hide="1"] [data-avr-reserved="1"] {
   display: none !important;
 }

@@ -4,6 +4,8 @@ const enabledInput = document.getElementById('enabled');
 const switchSub = document.getElementById('switchSub');
 const showPillInput = document.getElementById('showPill');
 const showPillSub = document.getElementById('showPillSub');
+const hideHomeInput = document.getElementById('hideHome');
+const hideHomeSub = document.getElementById('hideHomeSub');
 const statsEl = document.getElementById('stats');
 const itemsCountEl = document.getElementById('itemsCount');
 const countEl = document.getElementById('hiddenCount');
@@ -24,6 +26,12 @@ function setPillLabel() {
   showPillSub.textContent = showPillInput.checked
     ? 'Плашку можно перетащить или закрыть'
     : 'Счётчик скрыт';
+}
+
+function setHomeLabel() {
+  hideHomeSub.textContent = hideHomeInput.checked
+    ? 'Поиск, избранное и главная'
+    : 'На главной карточки остаются';
 }
 
 function showHint(text) {
@@ -88,12 +96,14 @@ function refreshStats() {
 }
 
 function loadSettings() {
-  chrome.storage.local.get({ enabled: true, showPill: true }, (result) => {
+  chrome.storage.local.get({ enabled: true, showPill: true, hideHome: true }, (result) => {
     const ok = !chrome.runtime.lastError && result;
     enabledInput.checked = ok ? result.enabled !== false : true;
     showPillInput.checked = ok ? result.showPill !== false : true;
+    hideHomeInput.checked = ok ? result.hideHome !== false : true;
     setSwitchLabel();
     setPillLabel();
+    setHomeLabel();
     refreshStats();
   });
 }
@@ -114,6 +124,11 @@ enabledInput.addEventListener('change', () => {
 showPillInput.addEventListener('change', () => {
   setPillLabel();
   saveSetting('showPill', showPillInput.checked);
+});
+
+hideHomeInput.addEventListener('change', () => {
+  setHomeLabel();
+  saveSetting('hideHome', hideHomeInput.checked);
 });
 
 copyReportBtn.addEventListener('click', async () => {

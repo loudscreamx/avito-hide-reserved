@@ -53,6 +53,23 @@ check(results, 'статистика показана', $('stats').hidden === fa
 check(results, 'карточек 50', $('itemsCount').textContent === '50');
 check(results, 'скрыто 7', $('hiddenCount').textContent === '7');
 check(results, 'подсказка про плашку', $('hint').textContent.includes('перетащить'), $('hint').textContent);
+check(results, 'переключатель главной есть', $('hideHome') !== null && $('hideHome').checked === true);
+check(results, 'подпись переключателя главной',
+  $('hideHomeSub').textContent.includes('главная'), $('hideHomeSub').textContent);
+
+// Переключатель главной сохраняется отдельно.
+{
+  const homeToggle = $('hideHome');
+  homeToggle.checked = false;
+  homeToggle.dispatchEvent(new dom.window.Event('change'));
+  await new Promise((done) => setTimeout(done, 100));
+  check(results, 'главная выключается и сохраняется', storage.hideHome === false);
+  check(results, 'подпись обновилась',
+    $('hideHomeSub').textContent.includes('остаются'), $('hideHomeSub').textContent);
+  homeToggle.checked = true;
+  homeToggle.dispatchEvent(new dom.window.Event('change'));
+  await new Promise((done) => setTimeout(done, 100));
+}
 
 // Выключение: подсказка должна объяснить состояние.
 {
