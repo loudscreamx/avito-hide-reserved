@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Демонстрация расширения</title>
+<style>
+  :root {
+    --accent: #00aaff;
+    --accent-dark: #008fdd;
+    --text: #1a1a1a;
+    --muted: #6b7683;
+    --line: #e8edf2;
+    --bg: #f7f9fb;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1200px;
+    height: 760px;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.4 "Avito Sans", "Segoe UI", Roboto, Arial, sans-serif;
+  }
+
+  /* Шапка */
+  .topbar {
+    height: 64px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 0 32px;
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+  .brand img { width: 30px; height: 30px; border-radius: 8px; }
+  .brand span { font-size: 22px; font-weight: 700; letter-spacing: -0.2px; }
+  .search {
+    flex: 0 0 440px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--muted);
+    font-size: 14px;
+    background: #fff;
+  }
+  .search svg { flex: 0 0 auto; opacity: 0.55; }
+  .top-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: linear-gradient(135deg, #7cc9ff, #009cf0);
+  }
+
+  /* Контент */
+  .content { padding: 24px 32px 32px; }
+  .headline { display: flex; align-items: baseline; gap: 12px; margin-bottom: 18px; }
+  .headline h1 { margin: 0; font-size: 22px; font-weight: 700; }
+  .headline span { color: var(--muted); font-size: 14px; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+  .card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    will-change: opacity, transform;
+  }
+  .photo {
+    position: relative;
+    height: 150px;
+    display: grid;
+    place-items: center;
+  }
+  .photo svg { width: 64px; height: 64px; opacity: 0.5; }
+  .badge {
+    position: absolute;
+    top: 10px; left: 10px;
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 9px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.95);
+    box-shadow: 0 2px 8px rgba(21, 50, 74, 0.16);
+    color: #c53b3b;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .badge i { width: 6px; height: 6px; border-radius: 50%; background: #d64545; }
+  .card-body { padding: 12px 14px 14px; }
+  .card-title { font-size: 14px; font-weight: 600; line-height: 1.3; margin-bottom: 4px; }
+  .price { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .meta { font-size: 12px; color: var(--muted); }
+
+  /* Плашка */
+  .pill {
+    position: fixed;
+    left: 20px;
+    bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 8px 0 12px;
+    background: #fff;
+    border: 1px solid #e5e5e5;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    will-change: opacity, transform;
+  }
+  .pill-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .pill-label { color: #1a1a1a; }
+  .pill-count {
+    min-width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    padding: 0 6px;
+    border-radius: 7px;
+    background: #e5f6ff;
+    color: #009cf0;
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .pill-btn {
+    height: 26px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 7px;
+    background: var(--accent);
+    color: #fff;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .pill-close {
+    border: 0;
+    background: none;
+    padding: 0 4px;
+    margin-left: 2px;
+    color: #8a949e;
+    font-size: 18px;
+    line-height: 1;
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <img src="../icons/icon128.png" alt="">
+    <span>Авито</span>
+  </div>
+  <div class="search">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <circle cx="11" cy="11" r="7"></circle>
+      <path d="M16.5 16.5L21 21"></path>
+    </svg>
+    Поиск по объявлениям
+  </div>
+  <div class="top-right">
+    <span>Москва</span>
+    <span class="avatar"></span>
+  </div>
+</header>
+
+<main class="content">
+  <div class="headline">
+    <h1>Объявления в Москве</h1>
+    <span>Найдено 8 объявлений</span>
+  </div>
+
+  <div class="grid" id="grid">
+    <!-- 1 -->
+    <article class="card reserved">
+      <div class="photo" style="background:linear-gradient(135deg,#e9f2fa,#cddff0)">
+        <span class="badge"><i></i>Забронировано</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><rect x="7" y="2.5" width="10" height="19" rx="2.4"/><path d="M10.5 5.5h3"/></svg>
+      </div>
+      <div class="card-body">
+        <div class="card-title">iPhone 13, 128 ГБ</div>
+        <div class="price">45 000 ₽</div>
+        <div class="meta">Москва, м. Тверская</div>
+      </div>
+    </article>
+
+    <!-- 2 -->
+    <article class="card">
+      <div class="photo" style="background:linear-gradient(135deg,#eef1f5,#d7dee8)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><rect x="4" y="4" width="16" height="11" rx="1.6"/><path d="M2.5 18h19"/></svg>
+      </div>
+      <div class="card-body">
+        <div class="card-title">MacBook Air M1, 8/256</div>
+        <div class="price">62 000 ₽</div>
+        <div class="meta">Москва, м. Арбатская</div>
+      </div>
+    </article>
+
+    <!-- 3 -->
+    <article class="card">
+      <div class="photo" style="background:linear-gradient(135deg,#eaf3ec,#cfe3d6)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 7h6"/><path d="M9 17h6"/></svg>
+      </div>
+      <div class="card-body">
+        <div class="card-title">Sony PlayStation 5</div>
+        <div class="price">39 000 ₽</div>
+        <div class="meta">Москва, м. Сокол</div>
+      </div>
+    </article>
+
+    <!-- 4 -->
+    <article class="card reserved">
+      <div class="photo" style="background:linear-gradient(135deg,#f5eef1,#e5d3dc)">
+        <span class="badge"><i></i>Зарезервировано</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><circle cx="12" cy="7" r="3.4"/><path d="M10 12l-2 9M14 12l2 9"/><path d="M4 21h6"/></svg>
+      </div>
+      <div class="card-body">
+        <div class="card-title">Dyson V12 Detect Slim</div>
+        <div class="price">34 500 ₽</div>
+        <div class="meta">Москва, м. Курская</div>
+      </div>
+    </article>
+
+    <!-- 5 -->
+    <article class="card">
+      <div class="photo" style="background:linear-gradient(135deg,#f0f2f6,#d9dfe9)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><circle cx="6.5" cy="16.5" r="3.5"/><circle cx="17.5" cy="16.5" r="3.5"/><path d="M6.5 16.5l3-7h5l3 7M9.5 9.5l1.5 4.5h4"/></svg>
+      </div>
+      <div class="card-body">
+        <div class="card-title">Велосипед Merida Big Nine</div>
+        <div class="price">28 000 ₽</div>
+        <div class="meta">Москва, м. Академическая</div>
+      </div>
+    </article>
+
+    <!-- 6 -->
+    <article class="card reserved">
+      <div class="photo" style="background:linear-gradient(135deg,#eef6fb,#cfe7f7)">
+        <span class="badge"><i></i>Забронировано</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><rect x="3.5" y="8" width="8" height="9" rx="2"/><rect x="12.5" y="8" width="8" height="9" rx="2"/><path d="M7.5 5v3M16.5 5v3"/></svg>
+      </div>
+      <div class="card-body">
+        <div class="card-title">Nintendo Switch OLED</div>
+        <div class="price">18 500 ₽</div>
+        <div class="meta">Москва, м. Павелецкая</div>
+      </div>
+    </article>
+
+    <!-- 7 -->
+    <article class="card">
+      <div class="photo" style="background:linear-gradient(135deg,#f3f1ec,#e0dbd0)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><path d="M7 21v-6M17 21v-6"/><rect x="6" y="10" width="12" height="5" rx="1.4"/><path d="M8 10V4h8v6"/></svg>
+      </div>
+      <div class="card-body">
+        <div class="card-title">Кресло Herman Miller Aeron</div>
+        <div class="price">74 000 ₽</div>
+        <div class="meta">Москва, м. Белорусская</div>
+      </div>
+    </article>
+
+    <!-- 8 -->
+    <article class="card">
+      <div class="photo" style="background:linear-gradient(135deg,#f6efeb,#e6d8cf)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><path d="M4 8h12v7a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M16 9h2.5a2.5 2.5 0 0 1 0 5H16"/><path d="M4 4h12"/></svg>
+      </div>
+      <div class="card-body">
+        <div class="card-title">Кофемашина De'Longhi</div>
+        <div class="price">41 000 ₽</div>
+        <div class="meta">Москва, м. Маяковская</div>
+      </div>
+    </article>
+  </div>
+</main>
+
+<div class="pill" id="pill" style="opacity:0">
+  <span class="pill-dot"></span>
+  <span class="pill-label">Скрыто:</span>
+  <span class="pill-count" id="pillCount">0</span>
+  <button class="pill-btn" id="pillBtn" type="button">Показать</button>
+  <button class="pill-close" type="button" aria-label="Закрыть">×</button>
+</div>
+
+<script>
+  'use strict';
+
+  const reserved = Array.from(document.querySelectorAll('.card.reserved'));
+  const pill = document.getElementById('pill');
+  const pillCount = document.getElementById('pillCount');
+  const pillBtn = document.getElementById('pillBtn');
+
+  const clamp = (v) => Math.min(1, Math.max(0, v));
+
+  // Детерминированная отрисовка состояния для момента t (мс).
+  function render(t) {
+    const pillIn = clamp((t - 400) / 400);
+    const pillOut = 1 - clamp((t - 4800) / 400);
+    const pillOpacity = Math.min(pillIn, pillOut);
+    pill.style.opacity = String(pillOpacity);
+    pill.style.transform = 'translateY(' + ((1 - pillOpacity) * 8).toFixed(2) + 'px)';
+
+    let hidden = 0;
+    reserved.forEach((card, i) => {
+      const hide = clamp((t - (900 + i * 220)) / 600);
+      const show = clamp((t - (3600 + i * 150)) / 600);
+      const p = hide * (1 - show);
+      card.style.opacity = String(1 - p);
+      card.style.transform = 'scale(' + (1 - 0.06 * p).toFixed(4) + ')';
+      card.style.display = p >= 1 ? 'none' : '';
+      if (p >= 0.5) hidden++;
+    });
+
+    pillCount.textContent = String(hidden);
+    pillBtn.textContent = t >= 3600 ? 'Скрыть' : 'Показать';
+  }
+
+  window.__render = render;
+
+  if (new URLSearchParams(location.search).has('play')) {
+    const start = performance.now();
+    const tick = (now) => {
+      const t = (now - start) % 5600;
+      render(t);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  } else {
+    render(0);
+  }
+</script>
+</body>
+</html>
