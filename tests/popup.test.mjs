@@ -97,7 +97,7 @@ $('detailsToggle').dispatchEvent(new dom.window.Event('click'));
 await wait(30);
 check(results, 'подробности раскрываются', $('details').hidden === false);
 check(results, 'кнопка сообщает состояние', $('detailsToggle').getAttribute('aria-expanded') === 'true');
-check(results, 'карточек на странице — 50', $('itemsCount').textContent === '50');
+check(results, 'в подробностях больше нет строки про карточки', $('itemsCount') === null);
 check(results, 'скрыто — 6', $('hiddenDetail').textContent === '6');
 check(results, 'состояние главной', $('homeState').textContent === 'включено');
 

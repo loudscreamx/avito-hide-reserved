@@ -134,7 +134,7 @@
     try {
       return chrome.runtime.getManifest().version;
     } catch (_) {
-      return '2.0.0';
+      return '2.0.1';
     }
   }
 

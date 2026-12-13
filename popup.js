@@ -6,7 +6,6 @@ const ui = {
   hiddenCount: document.getElementById('hiddenCount'),
   countButton: document.getElementById('detailsToggle'),
   details: document.getElementById('details'),
-  itemsCount: document.getElementById('itemsCount'),
   hiddenDetail: document.getElementById('hiddenDetail'),
   homeState: document.getElementById('homeState'),
   copyReport: document.getElementById('copyReport'),
@@ -73,7 +72,6 @@ function paintIdle(message) {
   ui.reveal.checked = false;
   ui.reveal.disabled = true;
   ui.revealSub.textContent = 'Доступно на странице Авито';
-  ui.itemsCount.textContent = '0';
   ui.hiddenDetail.textContent = '0';
 }
 
@@ -82,7 +80,6 @@ function paintStats(stats) {
   tab.onAvito = true;
 
   const count = Number(stats.hidden) || 0;
-  const items = Number(stats.items) || 0;
   const applied = hidingApplied(stats);
 
   ui.hiddenCount.textContent = String(count);
@@ -103,7 +100,6 @@ function paintStats(stats) {
       : `Найдено ${count} ${noun} — скрытие выключено`;
   }
 
-  ui.itemsCount.textContent = String(items);
   ui.hiddenDetail.textContent = String(count);
   setHomeState();
 
