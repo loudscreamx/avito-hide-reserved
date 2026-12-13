@@ -1,44 +1,76 @@
 /*
- * Попап: разметка, переключатели и подсказки при заглушке chrome.* API.
+ * Попап: счётчик, раскрывающиеся подробности, переключатели и связь со страницей.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { ROOT, loadFilePage, check, summary } from './helpers.mjs';
+import { ROOT, loadFilePage, check, summary, wait } from './helpers.mjs';
 
 const manifest = JSON.parse(readFileSync(resolve(ROOT, 'manifest.json'), 'utf8'));
 const results = [];
 
-const storage = { enabled: true, showPill: true };
-let tabsQueryResult = [{ id: 5, url: 'https://www.avito.ru/moskva/telefony' }];
-let statsResponse = {
-  version: manifest.version,
-  enabled: true,
-  reveal: false,
-  url: 'https://www.avito.ru/moskva/telefony',
-  items: 50,
-  hidden: 7,
-  clockIcons: 2,
-  badgeSamples: ['Зарезервировано'],
+const state = {
+  tabUrl: 'https://www.avito.ru/moskva/telefony',
+  settings: { enabled: true, showPill: true, hideHome: true },
+  sent: [],
+  failMessage: false,
+  created: [],
+  clipboard: '',
+  stats: {
+    version: manifest.version,
+    enabled: true,
+    reveal: false,
+    home: false,
+    hideHome: true,
+    url: 'https://www.avito.ru/moskva/telefony',
+    items: 50,
+    hidden: 6,
+    clockIcons: 1,
+    badgeSamples: ['Забронировано'],
+    badgeHtml: ['<div class="styles-galleryBadge-x">Забронировано</div>'],
+  },
 };
 
 const dom = await loadFilePage('popup.html', {
   beforeParse(window) {
+    window.navigator.clipboard = {
+      writeText: async (text) => {
+        state.clipboard = text;
+      },
+    };
     window.chrome = {
       runtime: { lastError: undefined, getManifest: () => ({ version: manifest.version }) },
       storage: {
         local: {
-          get: (defaults, done) => done({ ...defaults, ...storage }),
+          get: (defaults, done) => done({ ...defaults, ...state.settings }),
           set: (patch, done) => {
-            Object.assign(storage, patch);
+            Object.assign(state.settings, patch);
             if (done) done();
           },
         },
         onChanged: { addListener: () => {} },
       },
       tabs: {
-        query: (_query, done) => done(tabsQueryResult),
-        sendMessage: (_id, _message, done) => done({ ok: true, stats: statsResponse }),
-        create: () => {},
+        query: (_query, done) => done([{ id: 5, url: state.tabUrl }]),
+        create: (options) => state.created.push(options),
+        sendMessage: (_id, message, done) => {
+          state.sent.push(message);
+          if (state.failMessage) {
+            window.chrome.runtime.lastError = { message: 'Could not establish connection' };
+            done(undefined);
+            window.chrome.runtime.lastError = undefined;
+            return;
+          }
+          if (message.type === 'avr:getDiagnostics') {
+            done({ ok: true, stats: state.stats });
+            return;
+          }
+          if (message.type === 'avr:setReveal') {
+            state.stats = { ...state.stats, reveal: message.reveal === true };
+            done({ ok: true, stats: state.stats });
+            return;
+          }
+          done({ ok: true, stats: state.stats });
+        },
       },
     };
   },
@@ -46,66 +78,87 @@ const dom = await loadFilePage('popup.html', {
 
 const doc = dom.window.document;
 const $ = (id) => doc.getElementById(id);
+const fire = (node, type) => node.dispatchEvent(new dom.window.Event(type));
 
-console.log('Попап');
+console.log('Попап: сводка');
+
 check(results, 'версия из манифеста', $('version').textContent === 'v' + manifest.version, $('version').textContent);
-check(results, 'статистика показана', $('stats').hidden === false);
-check(results, 'карточек 50', $('itemsCount').textContent === '50');
-check(results, 'скрыто 7', $('hiddenCount').textContent === '7');
-check(results, 'подсказка про плашку', $('hint').textContent.includes('перетащить'), $('hint').textContent);
-check(results, 'переключатель главной есть', $('hideHome') !== null && $('hideHome').checked === true);
-check(results, 'подпись переключателя главной',
-  $('hideHomeSub').textContent.includes('главная'), $('hideHomeSub').textContent);
+check(results, 'счётчик показывает шесть', $('hiddenCount').textContent === '6', $('hiddenCount').textContent);
+check(results, 'строка объясняет состояние',
+  $('summaryLine').textContent === 'На этой странице: 6 объявлений скрыто', $('summaryLine').textContent);
+check(results, 'подробности спрятаны по умолчанию', $('details').hidden === true);
 
-// Переключатель главной сохраняется отдельно.
-{
-  const homeToggle = $('hideHome');
-  homeToggle.checked = false;
-  homeToggle.dispatchEvent(new dom.window.Event('change'));
-  await new Promise((done) => setTimeout(done, 100));
-  check(results, 'главная выключается и сохраняется', storage.hideHome === false);
-  check(results, 'подпись обновилась',
-    $('hideHomeSub').textContent.includes('остаются'), $('hideHomeSub').textContent);
-  homeToggle.checked = true;
-  homeToggle.dispatchEvent(new dom.window.Event('change'));
-  await new Promise((done) => setTimeout(done, 100));
-}
+console.log('\nПопап: подробности');
 
-// Выключение: подсказка должна объяснить состояние.
-{
-  const toggle = $('enabled');
-  toggle.checked = false;
-  toggle.dispatchEvent(new dom.window.Event('change'));
-  await new Promise((done) => setTimeout(done, 150));
-  check(results, 'выключение меняет подпись', $('switchSub').textContent === 'Выключено', $('switchSub').textContent);
-  check(results, 'выключение прячет статистику', $('stats').hidden === true);
-  check(results, 'подсказка при выключении', $('hint').textContent.includes('выключено'), $('hint').textContent);
-  check(results, 'настройка сохранена', storage.enabled === false);
-}
+$('detailsToggle').dispatchEvent(new dom.window.Event('click'));
+await wait(30);
+check(results, 'подробности раскрываются', $('details').hidden === false);
+check(results, 'кнопка сообщает состояние', $('detailsToggle').getAttribute('aria-expanded') === 'true');
+check(results, 'карточек на странице — 50', $('itemsCount').textContent === '50');
+check(results, 'скрыто — 6', $('hiddenDetail').textContent === '6');
+check(results, 'состояние главной', $('homeState').textContent === 'включено');
 
-// Не Авито: подсказка про вкладку.
-{
-  tabsQueryResult = [{ id: 6, url: 'https://www.youtube.com/' }];
-  const toggle = $('enabled');
-  toggle.checked = true;
-  toggle.dispatchEvent(new dom.window.Event('change'));
-  await new Promise((done) => setTimeout(done, 150));
-  check(results, 'на другой вкладке просит открыть Авито', $('hint').textContent.includes('авито.ру'), $('hint').textContent);
-}
+$('detailsToggle').dispatchEvent(new dom.window.Event('click'));
+await wait(30);
+check(results, 'подробности закрываются', $('details').hidden === true);
 
-// Авито без content script: просит F5.
-{
-  tabsQueryResult = [{ id: 7, url: 'https://www.avito.ru/moskva' }];
-  statsResponse = null;
-  const toggle = $('enabled');
-  toggle.checked = false;
-  toggle.dispatchEvent(new dom.window.Event('change'));
-  await new Promise((done) => setTimeout(done, 50));
-  toggle.checked = true;
-  toggle.dispatchEvent(new dom.window.Event('change'));
-  await new Promise((done) => setTimeout(done, 150));
-  check(results, 'без content script просит обновить страницу', $('hint').textContent.includes('F5'), $('hint').textContent);
-}
+console.log('\nПопап: переключатели');
+
+$('reveal').checked = true;
+fire($('reveal'), 'change');
+await wait(50);
+check(results, 'показать скрытые отправляет сообщение вкладке',
+  state.sent.some((m) => m.type === 'avr:setReveal' && m.reveal === true));
+check(results, 'подпись меняется', $('revealSub').textContent === 'Скрытые объявления показаны',
+  $('revealSub').textContent);
+check(results, 'строка сводки обновляется',
+  $('summaryLine').textContent.startsWith('Найдено 6'), $('summaryLine').textContent);
+
+$('enabled').checked = false;
+fire($('enabled'), 'change');
+await wait(30);
+check(results, 'выключение сохраняется', state.settings.enabled === false);
+check(results, 'подсказка меняется',
+  $('noteText').textContent.includes('Скрытие выключено'), $('noteText').textContent);
+
+$('hideHome').checked = false;
+fire($('hideHome'), 'change');
+await wait(30);
+check(results, 'главная выключается и сохраняется', state.settings.hideHome === false);
+check(results, 'строка главной обновляется', $('homeState').textContent === 'выключено');
+
+$('showPill').checked = false;
+fire($('showPill'), 'change');
+await wait(30);
+check(results, 'счётчик на странице выключается', state.settings.showPill === false);
+
+console.log('\nПопап: отчёт');
+
+await wait(200);
+$('copyReport').dispatchEvent(new dom.window.Event('click'));
+await wait(60);
+check(results, 'отчёт копируется в буфер', state.clipboard.includes('"hidden": 6'), state.clipboard.slice(0, 40));
+check(results, 'в отчёте есть настройки', state.clipboard.includes('"hideHome"'));
+check(results, 'кнопка подтверждает копирование', $('copyReport').textContent === 'Отчёт скопирован',
+  $('copyReport').textContent);
+
+console.log('\nПопап: состояния без данных');
+
+state.tabUrl = 'https://yandex.ru/';
+$('enabled').checked = true;
+fire($('enabled'), 'change');
+await wait(260);
+check(results, 'на чужой вкладке просит открыть Авито',
+  $('summaryLine').textContent.includes('авито.ру'), $('summaryLine').textContent);
+check(results, 'счётчик выключен', $('hiddenCount').textContent === '—' && $('detailsToggle').disabled === true);
+check(results, 'переключатель показа недоступен', $('reveal').disabled === true);
+
+state.tabUrl = 'https://www.avito.ru/moskva';
+state.failMessage = true;
+fire($('enabled'), 'change');
+await wait(260);
+check(results, 'без content script просит F5',
+  $('summaryLine').textContent.includes('F5'), $('summaryLine').textContent);
 
 dom.window.close();
 process.exit(summary(results) === 0 ? 0 : 1);

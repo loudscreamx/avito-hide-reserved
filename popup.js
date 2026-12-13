@@ -1,66 +1,115 @@
 'use strict';
 
-const enabledInput = document.getElementById('enabled');
-const switchSub = document.getElementById('switchSub');
-const showPillInput = document.getElementById('showPill');
-const showPillSub = document.getElementById('showPillSub');
-const hideHomeInput = document.getElementById('hideHome');
-const hideHomeSub = document.getElementById('hideHomeSub');
-const statsEl = document.getElementById('stats');
-const itemsCountEl = document.getElementById('itemsCount');
-const countEl = document.getElementById('hiddenCount');
-const hintEl = document.getElementById('hint');
-const copyReportBtn = document.getElementById('copyReport');
-const openAvitoBtn = document.getElementById('openAvito');
-const versionEl = document.getElementById('version');
+const ui = {
+  close: document.getElementById('closePopup'),
+  summaryLine: document.getElementById('summaryLine'),
+  hiddenCount: document.getElementById('hiddenCount'),
+  countButton: document.getElementById('detailsToggle'),
+  details: document.getElementById('details'),
+  itemsCount: document.getElementById('itemsCount'),
+  hiddenDetail: document.getElementById('hiddenDetail'),
+  homeState: document.getElementById('homeState'),
+  copyReport: document.getElementById('copyReport'),
+  detailsHint: document.getElementById('detailsHint'),
+  reveal: document.getElementById('reveal'),
+  revealSub: document.getElementById('revealSub'),
+  enabled: document.getElementById('enabled'),
+  showPill: document.getElementById('showPill'),
+  hideHome: document.getElementById('hideHome'),
+  noteText: document.getElementById('noteText'),
+  openAvito: document.getElementById('openAvito'),
+  version: document.getElementById('version'),
+};
 
 const AVITO_URL_RE = /^https?:\/\/(?:[^/]+\.)?avito\.ru\//i;
+const COPY_LABEL = 'Скопировать отчёт для разработки';
 
-let currentStats = null;
+const tab = { id: null, onAvito: false };
+let lastStats = null;
 
-function setSwitchLabel() {
-  switchSub.textContent = enabledInput.checked ? 'Включено' : 'Выключено';
+/* ------------------------------- вспомогательное ------------------------------- */
+
+function plural(count, one, few, many) {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return one;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+  return many;
 }
 
-function setPillLabel() {
-  showPillSub.textContent = showPillInput.checked
-    ? 'Плашку можно перетащить или закрыть'
-    : 'Счётчик скрыт';
+function hidingApplied(stats) {
+  if (!stats.enabled || stats.reveal) return false;
+  return stats.home ? stats.hideHome : true;
 }
 
-function setHomeLabel() {
-  hideHomeSub.textContent = hideHomeInput.checked
-    ? 'Поиск, избранное и главная'
-    : 'На главной карточки остаются';
+function setHomeState() {
+  ui.homeState.textContent = ui.hideHome.checked ? 'включено' : 'выключено';
 }
 
-function showHint(text) {
-  statsEl.hidden = true;
-  hintEl.hidden = false;
-  hintEl.textContent = text;
+/* --------------------------------- состояние --------------------------------- */
+
+function paintIdle(message) {
+  lastStats = null;
+  tab.onAvito = false;
+  tab.id = null;
+
+  ui.summaryLine.textContent = message;
+  ui.summaryLine.classList.add('warn');
+  ui.hiddenCount.textContent = '—';
+  ui.countButton.disabled = true;
+  ui.countButton.setAttribute('aria-expanded', 'false');
+  ui.details.hidden = true;
+
+  ui.reveal.checked = false;
+  ui.reveal.disabled = true;
+  ui.revealSub.textContent = 'Доступно на странице Авито';
+  ui.itemsCount.textContent = '0';
+  ui.hiddenDetail.textContent = '0';
 }
 
-function showStats(stats) {
-  currentStats = stats;
-  statsEl.hidden = false;
-  itemsCountEl.textContent = String(stats.items ?? 0);
-  countEl.textContent = String(stats.hidden ?? 0);
-  hintEl.hidden = false;
+function paintStats(stats) {
+  lastStats = stats;
+  tab.onAvito = true;
 
-  if (!stats.items) {
-    hintEl.textContent =
-      'Карточки не найдены. Обновите вкладку Авито или проверьте, что открыта выдача поиска.';
-  } else if (!stats.hidden) {
-    hintEl.textContent =
-      'Зарезервированные не найдены. Если они видны на странице — нажмите «Скопировать отчёт» и пришлите его.';
+  const count = Number(stats.hidden) || 0;
+  const items = Number(stats.items) || 0;
+  const applied = hidingApplied(stats);
+
+  ui.hiddenCount.textContent = String(count);
+  ui.countButton.disabled = false;
+  ui.summaryLine.classList.remove('warn');
+
+  if (!stats.enabled) {
+    ui.summaryLine.textContent = 'Расширение выключено — скрытие не работает';
+    ui.summaryLine.classList.add('warn');
+  } else if (!count) {
+    ui.summaryLine.textContent = stats.home
+      ? 'На главной зарезервированных не нашлось'
+      : 'Зарезервированных на странице нет';
   } else {
-    hintEl.textContent =
-      'Счётчик на странице можно перетащить, закрыть крестиком или отключить выше.';
+    const noun = plural(count, 'объявление', 'объявления', 'объявлений');
+    ui.summaryLine.textContent = applied
+      ? `На этой странице: ${count} ${noun} скрыто`
+      : `Найдено ${count} ${noun} — скрытие выключено`;
   }
+
+  ui.itemsCount.textContent = String(items);
+  ui.hiddenDetail.textContent = String(count);
+  setHomeState();
+
+  ui.reveal.disabled = !stats.enabled;
+  ui.reveal.checked = Boolean(stats.reveal);
+  ui.revealSub.textContent = stats.reveal
+    ? 'Скрытые объявления показаны'
+    : 'Показывать забронированные объявления на странице';
 }
 
-function requestDiagnostics(tabId, callback) {
-  chrome.tabs.sendMessage(tabId, { type: 'avr:getDiagnostics' }, (response) => {
+function requestStats(callback) {
+  if (!tab.onAvito || tab.id === null) {
+    callback(null);
+    return;
+  }
+  chrome.tabs.sendMessage(tab.id, { type: 'avr:getDiagnostics' }, (response) => {
     if (chrome.runtime.lastError || !response || !response.ok || !response.stats) {
       callback(null);
       return;
@@ -69,98 +118,123 @@ function requestDiagnostics(tabId, callback) {
   });
 }
 
-function refreshStats() {
-  currentStats = null;
-
-  if (!enabledInput.checked) {
-    showHint('Расширение выключено. Включите переключатель, чтобы скрывать объявления.');
-    return;
-  }
-
+function refresh() {
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-    const tab = tabs && tabs[0];
-    if (!tab || !tab.url || !AVITO_URL_RE.test(tab.url)) {
-      showHint('Откройте страницу поиска на авито.ру, чтобы увидеть статистику.');
+    const current = tabs && tabs[0];
+    if (!current || current.id == null || !AVITO_URL_RE.test(current.url || '')) {
+      paintIdle('Откройте страницу авито.ру, чтобы увидеть статистику');
       return;
     }
-
-    requestDiagnostics(tab.id, (stats) => {
-      // Сообщение упадёт, если content script ещё не загружен (например, после установки).
+    tab.id = current.id;
+    tab.onAvito = true;
+    requestStats((stats) => {
       if (!stats) {
-        showHint('Обновите страницу Авито (F5), чтобы расширение заработало.');
+        paintIdle('Обновите страницу Авито (F5), чтобы расширение заработало');
         return;
       }
-      showStats(stats);
+      paintStats(stats);
     });
   });
 }
 
-function loadSettings() {
-  chrome.storage.local.get({ enabled: true, showPill: true, hideHome: true }, (result) => {
-    const ok = !chrome.runtime.lastError && result;
-    enabledInput.checked = ok ? result.enabled !== false : true;
-    showPillInput.checked = ok ? result.showPill !== false : true;
-    hideHomeInput.checked = ok ? result.hideHome !== false : true;
-    setSwitchLabel();
-    setPillLabel();
-    setHomeLabel();
-    refreshStats();
-  });
-}
+/* --------------------------------- настройки --------------------------------- */
 
 function saveSetting(key, value) {
   chrome.storage.local.set({ [key]: value }, () => {
-    // Ошибку сохранения не показываем: настройка применится после перезапуска браузера.
     void chrome.runtime.lastError;
   });
 }
 
-enabledInput.addEventListener('change', () => {
-  setSwitchLabel();
-  saveSetting('enabled', enabledInput.checked);
-  refreshStats();
+ui.enabled.addEventListener('change', () => {
+  saveSetting('enabled', ui.enabled.checked);
+  ui.noteText.textContent = ui.enabled.checked
+    ? 'Настройки сохраняются автоматически'
+    : 'Скрытие выключено — карточки остаются на месте';
+  setTimeout(refresh, 150);
 });
 
-showPillInput.addEventListener('change', () => {
-  setPillLabel();
-  saveSetting('showPill', showPillInput.checked);
+ui.showPill.addEventListener('change', () => {
+  saveSetting('showPill', ui.showPill.checked);
 });
 
-hideHomeInput.addEventListener('change', () => {
-  setHomeLabel();
-  saveSetting('hideHome', hideHomeInput.checked);
+ui.hideHome.addEventListener('change', () => {
+  saveSetting('hideHome', ui.hideHome.checked);
+  setHomeState();
+  setTimeout(refresh, 150);
 });
 
-copyReportBtn.addEventListener('click', async () => {
-  if (!currentStats) {
-    copyReportBtn.textContent = 'Нет данных';
+ui.reveal.addEventListener('change', () => {
+  if (tab.id === null) return;
+  const reveal = ui.reveal.checked;
+  ui.revealSub.textContent = reveal
+    ? 'Скрытые объявления показаны'
+    : 'Показывать забронированные объявления на странице';
+  chrome.tabs.sendMessage(tab.id, { type: 'avr:setReveal', reveal }, (response) => {
+    if (chrome.runtime.lastError || !response || !response.ok) {
+      refresh();
+      return;
+    }
+    paintStats(response.stats);
+  });
+});
+
+/* --------------------------------- интерфейс -------------------------------- */
+
+ui.countButton.addEventListener('click', () => {
+  const open = ui.countButton.getAttribute('aria-expanded') === 'true';
+  ui.countButton.setAttribute('aria-expanded', open ? 'false' : 'true');
+  ui.details.hidden = open;
+});
+
+ui.copyReport.addEventListener('click', async () => {
+  if (!lastStats) {
+    ui.copyReport.textContent = 'Нет данных';
     setTimeout(() => {
-      copyReportBtn.textContent = 'Скопировать отчёт';
+      ui.copyReport.textContent = COPY_LABEL;
     }, 1500);
     return;
   }
-
-  const report = Object.assign({}, currentStats, { copiedAt: new Date().toISOString() });
+  const report = Object.assign({}, lastStats, {
+    settings: {
+      enabled: ui.enabled.checked,
+      showPill: ui.showPill.checked,
+      hideHome: ui.hideHome.checked,
+    },
+    copiedAt: new Date().toISOString(),
+  });
   try {
     await navigator.clipboard.writeText(JSON.stringify(report, null, 2));
-    copyReportBtn.textContent = 'Скопировано';
+    ui.copyReport.textContent = 'Отчёт скопирован';
+    ui.detailsHint.textContent = 'Вставьте отчёт в переписку с разработчиком.';
   } catch (_) {
-    copyReportBtn.textContent = 'Не удалось';
+    ui.copyReport.textContent = 'Не удалось скопировать';
   }
   setTimeout(() => {
-    copyReportBtn.textContent = 'Скопировать отчёт';
-  }, 1500);
+    ui.copyReport.textContent = COPY_LABEL;
+  }, 1800);
 });
 
-openAvitoBtn.addEventListener('click', () => {
+ui.close.addEventListener('click', () => window.close());
+
+ui.openAvito.addEventListener('click', () => {
   chrome.tabs.create({ url: 'https://www.avito.ru/' });
   window.close();
 });
 
 try {
-  versionEl.textContent = 'v' + chrome.runtime.getManifest().version;
+  ui.version.textContent = 'v' + chrome.runtime.getManifest().version;
 } catch (_) {
-  versionEl.textContent = '';
+  ui.version.textContent = '';
 }
 
-loadSettings();
+setHomeState();
+paintIdle('Проверяем страницу…');
+
+chrome.storage.local.get({ enabled: true, showPill: true, hideHome: true }, (result) => {
+  const ok = !chrome.runtime.lastError && result;
+  ui.enabled.checked = ok ? result.enabled !== false : true;
+  ui.showPill.checked = ok ? result.showPill !== false : true;
+  ui.hideHome.checked = ok ? result.hideHome !== false : true;
+  setHomeState();
+  refresh();
+});

@@ -6,66 +6,108 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <main class="card">
-    <header class="head">
-      <img class="logo" src="icons/icon128.png" alt="" width="40" height="40">
-      <div class="titles">
-        <h1>Зарезервированные</h1>
-        <p>Скрывает объявления с пометкой «Зарезервировано» и «Забронировано»</p>
-      </div>
+  <main class="panel">
+    <header class="bar">
+      <span class="dots" aria-hidden="true">
+        <span class="dot dot--blue"></span>
+        <span class="dot dot--green"></span>
+        <span class="dot dot--violet"></span>
+        <span class="dot dot--red"></span>
+      </span>
+      <button type="button" class="icon-btn" id="closePopup" title="Закрыть" aria-label="Закрыть">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M5 5l10 10M15 5L5 15"/>
+        </svg>
+      </button>
     </header>
 
-    <label class="switch-row" for="enabled">
-      <span class="switch-text">
-        <span class="switch-title">Скрывать зарезервированные</span>
-        <span class="switch-sub" id="switchSub">Включено</span>
+    <section class="summary">
+      <span class="tile" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 3l18 18"/>
+          <path d="M10.6 5.2A9.7 9.7 0 0112 5c4.6 0 8.2 3.2 9.5 6.4a12 12 0 01-2.2 3.3"/>
+          <path d="M6.3 7.4A12.4 12.4 0 002.5 11.4C3.8 14.6 7.4 17.8 12 17.8a10 10 0 004.2-.9"/>
+          <path d="M9.9 9.9a3 3 0 004.2 4.2"/>
+        </svg>
       </span>
-      <span class="switch">
-        <input type="checkbox" id="enabled" checked>
-        <span class="track"><span class="thumb"></span></span>
-      </span>
-    </label>
-
-    <label class="switch-row secondary" for="showPill">
-      <span class="switch-text">
-        <span class="switch-title">Счётчик на странице</span>
-        <span class="switch-sub" id="showPillSub">Плашку можно перетащить или закрыть</span>
-      </span>
-      <span class="switch">
-        <input type="checkbox" id="showPill" checked>
-        <span class="track"><span class="thumb"></span></span>
-      </span>
-    </label>
-
-    <label class="switch-row secondary" for="hideHome">
-      <span class="switch-text">
-        <span class="switch-title">Скрывать на главной</span>
-        <span class="switch-sub" id="hideHomeSub">Главная Авито и рекомендации</span>
-      </span>
-      <span class="switch">
-        <input type="checkbox" id="hideHome" checked>
-        <span class="track"><span class="thumb"></span></span>
-      </span>
-    </label>
-
-    <section class="stats" id="stats" hidden>
-      <div class="stat-row">
-        <span class="stats-label">Карточек на странице</span>
-        <span class="stats-value" id="itemsCount">0</span>
+      <div class="summary-text">
+        <h1>Скрытые объявления</h1>
+        <p id="summaryLine">Проверяем страницу…</p>
       </div>
-      <div class="stat-row">
-        <span class="stats-label">Скрыто зарезервированных</span>
-        <span class="stats-value accent" id="hiddenCount">0</span>
-      </div>
+      <button type="button" class="count" id="detailsToggle" aria-expanded="false" aria-controls="details" title="Подробности">
+        <span id="hiddenCount">0</span>
+        <svg class="chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 6.5L8 10.5l4-4"/>
+        </svg>
+      </button>
     </section>
 
-    <p class="hint" id="hint">Откройте страницу поиска на авито.ру, чтобы увидеть статистику.</p>
+    <div class="details" id="details" hidden>
+      <dl class="facts">
+        <div><dt>Карточек на странице</dt><dd id="itemsCount">0</dd></div>
+        <div><dt>Скрыто зарезервированных</dt><dd id="hiddenDetail">0</dd></div>
+        <div><dt>Скрытие на главной</dt><dd id="homeState">включено</dd></div>
+      </dl>
+      <button type="button" class="ghost" id="copyReport">Скопировать отчёт для разработки</button>
+      <p class="details-hint" id="detailsHint">Отчёт пригодится, если какая-то карточка не скрылась.</p>
+    </div>
+
+    <hr class="rule">
+
+    <label class="row row--primary" for="reveal">
+      <span class="row-text">
+        <span class="row-title">Показать скрытые</span>
+        <span class="row-sub" id="revealSub">Показывать забронированные объявления на странице</span>
+      </span>
+      <span class="switch">
+        <input type="checkbox" id="reveal">
+        <span class="track"><span class="thumb"></span></span>
+      </span>
+    </label>
+
+    <section class="settings" aria-label="Настройки">
+      <label class="row row--compact" for="enabled">
+        <span class="row-text">
+          <span class="row-title">Скрывать зарезервированные</span>
+        </span>
+        <span class="switch">
+          <input type="checkbox" id="enabled" checked>
+          <span class="track"><span class="thumb"></span></span>
+        </span>
+      </label>
+
+      <label class="row row--compact" for="showPill">
+        <span class="row-text">
+          <span class="row-title">Счётчик на странице</span>
+        </span>
+        <span class="switch">
+          <input type="checkbox" id="showPill" checked>
+          <span class="track"><span class="thumb"></span></span>
+        </span>
+      </label>
+
+      <label class="row row--compact" for="hideHome">
+        <span class="row-text">
+          <span class="row-title">Скрывать на главной</span>
+        </span>
+        <span class="switch">
+          <input type="checkbox" id="hideHome" checked>
+          <span class="track"><span class="thumb"></span></span>
+        </span>
+      </label>
+    </section>
+
+    <p class="note">
+      <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <circle cx="10" cy="10" r="8"/>
+        <path d="M10 9.2v4.4"/>
+        <circle cx="10" cy="6.6" r="0.9" fill="currentColor" stroke="none"/>
+      </svg>
+      <span id="noteText">Настройки сохраняются автоматически</span>
+    </p>
 
     <footer class="foot">
-      <div class="foot-links">
-        <button type="button" id="copyReport" class="link">Скопировать отчёт</button>
-        <button type="button" id="openAvito" class="link">Открыть Авито</button>
-      </div>
+      <button type="button" class="link" id="openAvito">Открыть Авито</button>
       <span class="version" id="version"></span>
     </footer>
   </main>

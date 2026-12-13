@@ -117,7 +117,7 @@
     try {
       return chrome.runtime.getManifest().version;
     } catch (_) {
-      return '1.6.1';
+      return '1.7.0';
     }
   }
 
@@ -917,6 +917,12 @@
         sendResponse({ ok: true, stats: collectDiagnostics() });
       } else if (message.type === 'avr:setEnabled') {
         setEnabled(message.enabled !== false);
+        sendResponse({ ok: true, stats: collectStats() });
+      } else if (message.type === 'avr:setReveal') {
+        // «Показать скрытые» из попапа действует только на эту вкладку.
+        state.reveal = message.reveal === true;
+        applyRootState();
+        renderPill();
         sendResponse({ ok: true, stats: collectStats() });
       }
       return false;
