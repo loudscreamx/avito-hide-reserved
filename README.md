@@ -25,7 +25,7 @@
   </a>
 </p>
 
-<p><sub>Chrome · Edge · Яндекс Браузер &nbsp;·&nbsp; <a href="https://github.com/loudscreamx/avito-hide-reserved/releases">все версии</a></sub></p>
+<p><sub>Chrome · Edge · Яндекс Браузер &nbsp;·&nbsp; <a href="https://github.com/loudscreamx/avito-hide-reserved/releases">релизы</a></sub></p>
 
 </div>
 
