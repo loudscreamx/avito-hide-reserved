@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Тест детектора — Авито: скрыть зарезервированные</title>
+  <link rel="stylesheet" href="content.css">
+  <style>
+    :root {
+      --line: #e6ebf0;
+      --muted: #6b7683;
+      --accent: #00aaff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #f5f7f9;
+      color: #1a1f24;
+      font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    .page { max-width: 1080px; margin: 0 auto; }
+    h1 { margin: 0 0 4px; font-size: 22px; }
+    .lead { margin: 0 0 18px; color: var(--muted); }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 20px;
+      padding: 12px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 14px;
+      background: var(--accent);
+      color: #fff;
+      font: 600 13px/1 inherit;
+      cursor: pointer;
+    }
+    button.secondary { background: #e9eef4; color: #1a1f24; }
+    button:hover { filter: brightness(0.96); }
+    .summary { margin-left: auto; color: var(--muted); font-size: 12.5px; }
+    .feed {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+    }
+    .case {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .expect {
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .expect.hide { color: #d64545; }
+    .expect.keep { color: #1a9e4b; }
+    [data-marker="item"] {
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(20, 30, 40, 0.04);
+    }
+    .photo {
+      position: relative;
+      display: block;
+      height: 150px;
+      background: linear-gradient(135deg, #dfe7ee, #c7d4df);
+    }
+    .photo img { width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+    .photo .overlay {
+      position: absolute;
+      left: 8px;
+      bottom: 8px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: rgba(26, 31, 36, 0.82);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .body { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 12px; }
+    [data-marker="item-title"] {
+      color: #1a1f24;
+      font-size: 13.5px;
+      font-weight: 600;
+      text-decoration: none;
+      line-height: 1.3;
+    }
+    [data-marker="item-price"] { font-size: 16px; font-weight: 700; }
+    .avito-badge,
+    [class*="textBadgeContent"] {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #eef3f8;
+      color: #465563;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    [class*="textBadgeContent"] svg {
+      width: 12px;
+      height: 12px;
+      fill: currentColor;
+    }
+    .clock-badge {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: #465563;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    [data-marker="item-description"] { color: var(--muted); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <h1>Тест детектора</h1>
+    <p class="lead">
+      Макет выдачи Авито. Карточки с пометкой о резерве должны исчезнуть, остальные — остаться.
+      Этот файл подключает <code>content.js</code> напрямую, без расширения.
+    </p>
+
+    <div class="toolbar">
+      <button type="button" id="addReserved">Добавить зарезервированное</button>
+      <button type="button" class="secondary" id="addNormal">Добавить обычное</button>
+      <span class="summary" id="summary"></span>
+    </div>
+
+    <div class="feed" id="feed">
+
+      <div class="case">
+        <span class="expect hide">Должно скрыться</span>
+        <div data-marker="item">
+          <a class="photo" href="#"><img alt="Фото товара"></a>
+          <div class="body">
+            <a data-marker="item-title" href="#">iPhone 13, 128 ГБ</a>
+            <div data-marker="item-price">45 000 ₽</div>
+            <div class="avito-badge">Зарезервировано</div>
+            <div data-marker="item-description">Отличное состояние, полный комплект</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="case">
+        <span class="expect hide">Должно скрыться</span>
+        <div data-marker="item">
+          <a class="photo" href="#"><img alt="Фото товара"></a>
+          <div class="body">
+            <a data-marker="item-title" href="#">Велосипед Merida</a>
+            <div data-marker="item-price">32 000 ₽</div>
+            <div class="avito-badge">Забронировано</div>
+            <div data-marker="item-description">Рама M, 21 скорость</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="case">
+        <span class="expect keep">Должно остаться</span>
+        <div data-marker="item">
+          <a class="photo" href="#"><img alt="Фото товара"></a>
+          <div class="body">
+            <a data-marker="item-title" href="#">PlayStation 5</a>
+            <div data-marker="item-price">42 000 ₽</div>
+            <div data-marker="item-description">Новая, запечатанная</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="case">
+        <span class="expect keep">Должно остаться: «Резерв» только в названии</span>
+        <div data-marker="item">
+          <a class="photo" href="#"><img alt="Фото товара"></a>
+          <div class="body">
+            <a data-marker="item-title" href="#">Резервный диск Seagate 1 ТБ</a>
+            <div data-marker="item-price">5 500 ₽</div>
+            <div data-marker="item-description">Новый, в упаковке</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="case">
+        <span class="expect keep">Должно остаться: отрицание в описании</span>
+        <div data-marker="item">
+          <a class="photo" href="#"><img alt="Фото товара"></a>
+          <div class="body">
+            <a data-marker="item-title" href="#">Кресло офисное</a>
+            <div data-marker="item-price">7 200 ₽</div>
+            <div data-marker="item-description">Товар не зарезервирован, продаю</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="case">
+        <span class="expect hide">Должно скрыться: бейдж на фото</span>
+        <div data-marker="item">
+          <a class="photo" href="#">
+            <img alt="Фото товара">
+            <span class="overlay">Резерв</span>
+          </a>
+          <div class="body">
+            <a data-marker="item-title" href="#">Сноуборд Burton</a>
+            <div data-marker="item-price">18 000 ₽</div>
+            <div data-marker="item-description">Ростовка 158</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="case">
+        <span class="expect hide">Должно скрыться: бейдж Авито с иконкой и текстом</span>
+        <div data-marker="item">
+          <a class="photo" href="#"><img alt="Фото товара"></a>
+          <div class="body">
+            <a data-marker="item-title" href="#">Samsung Galaxy S23</a>
+            <div data-marker="item-price">52 000 ₽</div>
+            <span class="styles-textBadgeContent-pyhC4">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7"></circle></svg>
+              Забронировано
+            </span>
+            <div data-marker="item-description">Состояние нового</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="case">
+        <span class="expect hide">Должно скрыться: «Забронировано на 24 часа»</span>
+        <div data-marker="item">
+          <a class="photo" href="#"><img alt="Фото товара"></a>
+          <div class="body">
+            <a data-marker="item-title" href="#">Кроссовки Nike</a>
+            <div data-marker="item-price">7 900 ₽</div>
+            <div class="avito-badge">Забронировано на 24 часа</div>
+            <div data-marker="item-description">Размер 42, новые</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="case">
+        <span class="expect hide">Должно скрыться: бронь показана только иконкой часов</span>
+        <div data-marker="item">
+          <a class="photo" href="#"><img alt="Фото товара"></a>
+          <div class="body">
+            <a data-marker="item-title" href="#">Кофемашина De'Longhi</a>
+            <div data-marker="item-price">24 000 ₽</div>
+            <span class="clock-badge">
+              <span data-marker="saleIcon/time16-icon" aria-hidden="true">◷</span>
+            </span>
+            <div data-marker="item-description">Использовалась мало</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="case">
+        <span class="expect keep">Должно остаться: «бронь» в заголовке</span>
+        <div data-marker="item">
+          <a class="photo" href="#"><img alt="Фото товара"></a>
+          <div class="body">
+            <a data-marker="item-title" href="#">Продам бронь на базу отдыха</a>
+            <div data-marker="item-price">3 000 ₽</div>
+            <div data-marker="item-description">Даты на июль, подробности в сообщениях</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="case">
+        <span class="expect keep">Должно остаться: слово в длинном описании</span>
+        <div data-marker="item">
+          <a class="photo" href="#"><img alt="Фото товара"></a>
+          <div class="body">
+            <a data-marker="item-title" href="#">Гитара Yamaha</a>
+            <div data-marker="item-price">12 500 ₽</div>
+            <div data-marker="item-description">Если товар зарезервирован, напишите мне — сниму резерв</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="content.js"></script>
+  <script>
+    (() => {
+      const feed = document.getElementById('feed');
+      const summary = document.getElementById('summary');
+      let nextId = 1;
+
+      function makeCard(reserved) {
+        const wrap = document.createElement('div');
+        wrap.className = 'case';
+        wrap.innerHTML =
+          '<span class="expect ' + (reserved ? 'hide' : 'keep') + '">' +
+          (reserved ? 'Должно скрыться' : 'Должно остаться') +
+          '</span>' +
+          '<div data-marker="item">' +
+          '  <a class="photo" href="#"><img alt="Фото товара"></a>' +
+          '  <div class="body">' +
+          '    <a data-marker="item-title" href="#">Новое объявление #' + nextId++ + '</a>' +
+          '    <div data-marker="item-price">1 000 ₽</div>' +
+          (reserved ? '    <div class="avito-badge">Зарезервировано</div>' : '') +
+          '    <div data-marker="item-description">Добавлено динамически</div>' +
+          '  </div>' +
+          '</div>';
+        return wrap;
+      }
+
+      function updateSummary() {
+        const total = document.querySelectorAll('[data-marker="item"]').length;
+        const hidden = document.querySelectorAll('[data-avr-reserved="1"]').length;
+        summary.textContent = 'Карточек: ' + total + ' · скрыто: ' + hidden;
+      }
+
+      document.getElementById('addReserved').addEventListener('click', () => {
+        feed.appendChild(makeCard(true));
+        setTimeout(updateSummary, 500);
+      });
+      document.getElementById('addNormal').addEventListener('click', () => {
+        feed.appendChild(makeCard(false));
+        setTimeout(updateSummary, 500);
+      });
+
+      // Плашка живёт в shadow DOM, а счётчик — в атрибутах карточек.
+      const timer = setInterval(updateSummary, 500);
+      window.addEventListener('beforeunload', () => clearInterval(timer));
+      updateSummary();
+    })();
+  </script>
+</body>
+</html>

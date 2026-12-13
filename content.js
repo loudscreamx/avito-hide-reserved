@@ -1,0 +1,682 @@
+/*
+ * Авито — скрыть зарезервированные.
+ * Content script: ищет карточки объявлений с бейджем «Зарезервировано» /
+ * «Забронировано» (включая бейджи с иконками и бронь, помеченную только
+ * иконкой часов) и прячет их.
+ */
+(() => {
+  'use strict';
+
+  const ITEM_SELECTOR = '[data-marker="item"]';
+  const TITLE_SELECTOR = '[data-marker="item-title"]';
+  const DESCRIPTION_SELECTOR = '[data-marker="item-description"]';
+  const RESERVED_ATTR = 'data-avr-reserved';
+  const LEAF_SELECTOR = 'a, span, div, p, b, strong, em, i, small, s, u, ins, mark, li';
+
+  // Бейджи Авито: классы вида styles-textBadgeContent-xxxx / galleryBadge-xxxx,
+  // а также любые badge/status-контейнеры про запас.
+  const BADGE_SELECTOR = [
+    '[class*="textBadge" i]',
+    '[class*="galleryBadge" i]',
+    '[class*="badge" i]',
+    '[data-marker*="badge" i]',
+    '[data-marker*="status" i]',
+  ].join(',');
+
+  // Бронь может быть помечена только иконкой часов, без текста.
+  const RESERVED_ICON_SELECTOR = '[data-marker="saleIcon/time16-icon"]';
+
+  // Широкий поиск по тексту бейджа (бейдж небольшой, поэтому безопасно).
+  const RESERVED_BADGE_RE = /(зарезервир|забронир|бронь|резерв)/i;
+
+  // Точные формы текста, чтобы не поймать «Резервный диск» и описания.
+  const RESERVED_CORE_RE =
+    /^(зарезервирован(?:о|а)?|забронирован(?:о|а)?|в брони|в резерве|резерв|бронь|холд)(?=\s|$|\.)/;
+
+  // Запасной вариант — текст всей карточки без заголовка и описания.
+  const RESERVED_ANY_RE = /(забронирован|зарезервирован|в брони|в резерве)/i;
+  const RESERVED_NEGATION_RE = /не\s+(забронирован|зарезервирован)/i;
+
+  const state = {
+    enabled: false,
+    reveal: false,
+    showPill: true,
+    pillDismissed: false,
+  };
+
+  const checkedSignatures = new WeakMap(); // элемент -> подпись содержимого
+  const pendingItems = new Set();
+  let flushTimer = 0;
+  let observer = null;
+  let rescanTimer = 0;
+  let lastUrl = location.href;
+
+  let pillHost = null;
+  let pillEl = null;
+  let pillTextEl = null;
+  let pillButton = null;
+  let pillPos = null;
+  let dragState = null;
+
+  /* ------------------------------- утилиты ------------------------------- */
+
+  const normalize = (value) =>
+    String(value || '')
+      .replace(/ё/g, 'е')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+
+  function hasChromeApi() {
+    try {
+      return (
+        typeof chrome !== 'undefined' &&
+        !!chrome.storage &&
+        !!chrome.storage.local &&
+        !!chrome.runtime &&
+        !!chrome.runtime.id
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function getVersion() {
+    try {
+      return chrome.runtime.getManifest().version;
+    } catch (_) {
+      return '1.3.0';
+    }
+  }
+
+  // Текст только из прямых текстовых узлов элемента: так бейдж
+  // «<svg/> Забронировано» распознаётся, а контейнер с кучей текста — нет.
+  function directText(el) {
+    let out = '';
+    for (const node of el.childNodes) {
+      if (node.nodeType === Node.TEXT_NODE) out += ' ' + node.nodeValue;
+    }
+    return normalize(out);
+  }
+
+  function isBadgeText(value) {
+    const text = normalize(value).replace(/^[^0-9a-zа-я]+/iu, '');
+    if (!text || text.length > 40) return false;
+    return RESERVED_CORE_RE.test(text);
+  }
+
+  /* ------------------------------ детектор ------------------------------ */
+
+  function isReserved(item) {
+    const titleEl = item.querySelector(TITLE_SELECTOR);
+    const descriptionEl = item.querySelector(DESCRIPTION_SELECTOR);
+
+    // 1. Бейджи: проверяем весь текст контейнера, даже если внутри SVG-иконка.
+    for (const badge of item.querySelectorAll(BADGE_SELECTOR)) {
+      if (titleEl && badge.contains(titleEl)) continue;
+      if (descriptionEl && badge.contains(descriptionEl)) continue;
+      const text = normalize(badge.textContent);
+      if (!text || text.length > 100) continue;
+      if (RESERVED_BADGE_RE.test(text)) return true;
+    }
+
+    // 2. Явные reserved-классы/маркеры.
+    if (item.querySelector('[data-marker*="reserved" i], [class*="reserved" i]')) return true;
+
+    // 3. Бронь без текста: иконка часов.
+    if (item.querySelector(RESERVED_ICON_SELECTOR)) return true;
+
+    // 4. Неизвестные бейджи: короткий текст или подсказка элемента.
+    for (const el of item.querySelectorAll(LEAF_SELECTOR)) {
+      if (titleEl && titleEl.contains(el)) continue;
+      if (isBadgeText(el.getAttribute('title')) || isBadgeText(el.getAttribute('aria-label'))) {
+        return true;
+      }
+      if (isBadgeText(directText(el))) return true;
+    }
+
+    for (const img of item.querySelectorAll('img[alt]')) {
+      if (isBadgeText(img.getAttribute('alt'))) return true;
+    }
+
+    // 5. Запасной вариант: текст карточки без заголовка и описания.
+    let text = normalize(item.textContent);
+    for (const node of [titleEl, descriptionEl]) {
+      if (!node) continue;
+      const part = normalize(node.textContent);
+      if (part) text = text.replace(part, ' ');
+    }
+    return RESERVED_ANY_RE.test(text) && !RESERVED_NEGATION_RE.test(text);
+  }
+
+  // Авито переиспользует DOM-узлы при скролле, поэтому храним «отпечаток»
+  // карточки: если содержимое изменилось — проверяем заново.
+  function signature(item) {
+    const link = item.querySelector('a[href]');
+    const href = link ? link.getAttribute('href') : '';
+    return href + '|' + (item.textContent || '').length;
+  }
+
+  function processItem(item) {
+    if (!(item instanceof Element)) return;
+    const sig = signature(item);
+    if (checkedSignatures.get(item) === sig) return;
+    checkedSignatures.set(item, sig);
+
+    if (isReserved(item)) {
+      item.setAttribute(RESERVED_ATTR, '1');
+    } else if (item.hasAttribute(RESERVED_ATTR)) {
+      item.removeAttribute(RESERVED_ATTR);
+    }
+  }
+
+  /* ------------------------------- очередь ------------------------------- */
+
+  function enqueue(item) {
+    if (!item) return;
+    pendingItems.add(item);
+    if (flushTimer) return;
+    flushTimer = setTimeout(flushQueue, 200);
+  }
+
+  function flushQueue() {
+    flushTimer = 0;
+    if (!state.enabled) {
+      pendingItems.clear();
+      return;
+    }
+    for (const item of pendingItems) processItem(item);
+    pendingItems.clear();
+    syncUrl();
+    renderPill();
+  }
+
+  // При переходе на другую страницу Авито сбрасываем режим «Показать»,
+  // чтобы новая выдача снова была отфильтрована.
+  function syncUrl() {
+    if (location.href === lastUrl) return;
+    lastUrl = location.href;
+    if (!state.reveal) return;
+    state.reveal = false;
+    applyRootState();
+  }
+
+  function collectItemNear(node) {
+    if (!node) return null;
+    const el = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+    if (!el) return null;
+    if (el.matches(ITEM_SELECTOR)) return el;
+    return el.closest(ITEM_SELECTOR);
+  }
+
+  function onMutations(mutations) {
+    if (!state.enabled) return;
+    for (const mutation of mutations) {
+      const item = collectItemNear(mutation.target);
+      if (item) {
+        // Атрибуты (класс бейджа, иконка) могли измениться без смены текста.
+        checkedSignatures.delete(item);
+        enqueue(item);
+      }
+
+      for (const added of mutation.addedNodes) {
+        if (added.nodeType !== Node.ELEMENT_NODE) continue;
+        const addedItem = added.matches(ITEM_SELECTOR) ? added : added.closest(ITEM_SELECTOR);
+        if (addedItem) {
+          checkedSignatures.delete(addedItem);
+          enqueue(addedItem);
+        }
+        for (const nested of added.querySelectorAll(ITEM_SELECTOR)) {
+          checkedSignatures.delete(nested);
+          enqueue(nested);
+        }
+      }
+    }
+  }
+
+  function startObserver() {
+    if (observer || !document.documentElement) return;
+    observer = new MutationObserver(onMutations);
+    observer.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ['class', 'data-marker', 'data-icon-name', 'data-icon-set'],
+    });
+  }
+
+  function stopObserver() {
+    if (observer) {
+      observer.disconnect();
+      observer = null;
+    }
+    if (flushTimer) {
+      clearTimeout(flushTimer);
+      flushTimer = 0;
+    }
+    pendingItems.clear();
+  }
+
+  function scanAll() {
+    if (!state.enabled) return;
+    syncUrl();
+    for (const item of document.querySelectorAll(ITEM_SELECTOR)) processItem(item);
+    renderPill();
+  }
+
+  // Страховка на случай, если React перерисовал карточку без событий DOM,
+  // которые мы отслеживаем.
+  function startRescan() {
+    if (rescanTimer) return;
+    rescanTimer = setInterval(() => {
+      if (!state.enabled || document.hidden) return;
+      scanAll();
+    }, 3000);
+  }
+
+  function stopRescan() {
+    if (!rescanTimer) return;
+    clearInterval(rescanTimer);
+    rescanTimer = 0;
+  }
+
+  /* -------------------------------- счётчик ------------------------------- */
+
+  function countReserved() {
+    return document.querySelectorAll(`[${RESERVED_ATTR}="1"]`).length;
+  }
+
+  function collectStats() {
+    const badges = [];
+    for (const badge of document.querySelectorAll(BADGE_SELECTOR)) {
+      const text = normalize(badge.textContent).slice(0, 60);
+      if (!text || badges.includes(text)) continue;
+      badges.push(text);
+      if (badges.length >= 15) break;
+    }
+
+    return {
+      version: getVersion(),
+      enabled: state.enabled,
+      reveal: state.reveal,
+      url: location.href,
+      items: document.querySelectorAll(ITEM_SELECTOR).length,
+      hidden: countReserved(),
+      clockIcons: document.querySelectorAll(RESERVED_ICON_SELECTOR).length,
+      badgeSamples: badges,
+    };
+  }
+
+  function collectDiagnostics() {
+    const stats = collectStats();
+    const html = [];
+    for (const badge of document.querySelectorAll(BADGE_SELECTOR)) {
+      if (html.length >= 3) break;
+      html.push(badge.outerHTML.slice(0, 700));
+    }
+    return Object.assign({}, stats, { badgeHtml: html });
+  }
+
+  /* ------------------------------ плашка UI ------------------------------- */
+
+  const PILL_STYLE = `
+    :host {
+      all: initial;
+    }
+    .pill {
+      position: fixed;
+      left: 16px;
+      bottom: 16px;
+      z-index: 2147483647;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: calc(100vw - 32px);
+      padding: 6px 6px 6px 12px;
+      border-radius: 12px;
+      background: #ffffff;
+      color: #1a1a1a;
+      font: 13px/1.25 "Avito Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+      border: 1px solid #e5e5e5;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      animation: avr-in 0.18s ease-out;
+    }
+    .pill.dragging {
+      cursor: grabbing;
+      animation: none;
+    }
+    @keyframes avr-in {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .dot {
+      flex: 0 0 auto;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #00aaff;
+      box-shadow: 0 0 0 3px #e5f6ff;
+    }
+    .text {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .text b {
+      display: inline-grid;
+      place-items: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 6px;
+      background: #e5f6ff;
+      color: #009cf0;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .button {
+      flex: 0 0 auto;
+      appearance: none;
+      border: 0;
+      margin: 0 0 0 2px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      background: #00aaff;
+      color: #fff;
+      font: 600 12px/1 "Avito Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .button:hover {
+      background: #009cf0;
+    }
+    .button:focus-visible {
+      outline: 2px solid #00aaff;
+      outline-offset: 2px;
+    }
+    .close {
+      flex: 0 0 auto;
+      appearance: none;
+      border: 0;
+      margin: 0;
+      padding: 0;
+      width: 22px;
+      height: 22px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: transparent;
+      color: #999999;
+      font: 400 16px/1 Arial, sans-serif;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .close:hover {
+      background: #f2f2f2;
+      color: #1a1a1a;
+    }
+    .close:focus-visible {
+      outline: 2px solid #00aaff;
+      outline-offset: 2px;
+    }
+  `;
+
+  function isMessengerPage() {
+    // Авито использует /messenger, /web/messenger, /profile/messenger и т.п.
+    return /(?:^|\/)messenger(?:\/|$)/i.test(location.pathname);
+  }
+
+  function clampPillPosition(x, y) {
+    if (!pillEl) return { x, y };
+    const width = pillEl.offsetWidth;
+    const height = pillEl.offsetHeight;
+    const maxX = Math.max(8, window.innerWidth - width - 8);
+    const maxY = Math.max(8, window.innerHeight - height - 8);
+    return {
+      x: Math.min(Math.max(8, x), maxX),
+      y: Math.min(Math.max(8, y), maxY),
+    };
+  }
+
+  function applyPillPosition() {
+    if (!pillEl) return;
+    if (!pillPos) {
+      pillEl.style.left = '';
+      pillEl.style.top = '';
+      pillEl.style.right = '';
+      pillEl.style.bottom = '';
+      return;
+    }
+    const pos = clampPillPosition(pillPos.x, pillPos.y);
+    pillPos = pos;
+    pillEl.style.left = pos.x + 'px';
+    pillEl.style.top = pos.y + 'px';
+    pillEl.style.right = 'auto';
+    pillEl.style.bottom = 'auto';
+  }
+
+  function savePillPosition() {
+    if (!hasChromeApi() || !pillPos) return;
+    try {
+      chrome.storage.local.set({ pillPos });
+    } catch (_) {
+      /* позиция не критична */
+    }
+  }
+
+  function createPill() {
+    if (pillHost || !document.documentElement) return;
+
+    pillHost = document.createElement('div');
+    pillHost.id = 'avr-pill-host';
+    pillHost.style.cssText =
+      'position: fixed; left: 0; bottom: 0; width: 0; height: 0; z-index: 2147483647;';
+    pillHost.style.display = 'none';
+
+    const shadow = pillHost.attachShadow({ mode: 'open' });
+    const style = document.createElement('style');
+    style.textContent = PILL_STYLE;
+
+    pillEl = document.createElement('div');
+    pillEl.className = 'pill';
+    pillEl.setAttribute('role', 'status');
+    pillEl.setAttribute('aria-live', 'polite');
+    pillEl.title = 'Плашку можно перетащить';
+
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+
+    pillTextEl = document.createElement('span');
+    pillTextEl.className = 'text';
+
+    pillButton = document.createElement('button');
+    pillButton.type = 'button';
+    pillButton.className = 'button';
+    pillButton.addEventListener('click', () => {
+      state.reveal = !state.reveal;
+      applyRootState();
+      renderPill();
+    });
+
+    const closeButton = document.createElement('button');
+    closeButton.type = 'button';
+    closeButton.className = 'close';
+    closeButton.textContent = '×';
+    closeButton.title = 'Скрыть счётчик до перезагрузки страницы';
+    closeButton.setAttribute('aria-label', 'Скрыть счётчик');
+    closeButton.addEventListener('click', () => {
+      state.pillDismissed = true;
+      renderPill();
+    });
+
+    // Перетаскивание плашки, чтобы она не закрывала элементы Авито.
+    pillEl.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      if (event.target.closest('.button, .close')) return;
+      const rect = pillEl.getBoundingClientRect();
+      dragState = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        origLeft: rect.left,
+        origTop: rect.top,
+        moved: false,
+      };
+      pillEl.classList.add('dragging');
+      pillEl.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+
+    pillEl.addEventListener('pointermove', (event) => {
+      if (!dragState || event.pointerId !== dragState.pointerId) return;
+      const dx = event.clientX - dragState.startX;
+      const dy = event.clientY - dragState.startY;
+      if (!dragState.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+      dragState.moved = true;
+      const pos = clampPillPosition(dragState.origLeft + dx, dragState.origTop + dy);
+      pillPos = pos;
+      pillEl.style.left = pos.x + 'px';
+      pillEl.style.top = pos.y + 'px';
+      pillEl.style.right = 'auto';
+      pillEl.style.bottom = 'auto';
+    });
+
+    const finishDrag = (event) => {
+      if (!dragState || event.pointerId !== dragState.pointerId) return;
+      const moved = dragState.moved;
+      dragState = null;
+      pillEl.classList.remove('dragging');
+      if (pillEl.hasPointerCapture(event.pointerId)) {
+        pillEl.releasePointerCapture(event.pointerId);
+      }
+      if (moved) savePillPosition();
+    };
+    pillEl.addEventListener('pointerup', finishDrag);
+    pillEl.addEventListener('pointercancel', finishDrag);
+
+    pillEl.append(dot, pillTextEl, pillButton, closeButton);
+    shadow.append(style, pillEl);
+    document.documentElement.appendChild(pillHost);
+
+    window.addEventListener('resize', () => {
+      if (pillHost && pillHost.style.display !== 'none') applyPillPosition();
+    });
+  }
+
+  function renderPill() {
+    if (!pillHost) return;
+
+    const count = state.enabled ? countReserved() : 0;
+    const visible =
+      state.enabled &&
+      state.showPill &&
+      !state.pillDismissed &&
+      !isMessengerPage() &&
+      count > 0;
+    pillHost.style.display = visible ? '' : 'none';
+    if (!visible) return;
+
+    if (state.reveal) {
+      pillTextEl.innerHTML = `Показаны все · <b>${count}</b>`;
+      pillTextEl.title = `Показаны все объявления, зарезервированных: ${count}`;
+      pillButton.textContent = 'Скрыть';
+    } else {
+      pillTextEl.innerHTML = `Скрыто: <b>${count}</b>`;
+      pillTextEl.title = `Скрыто зарезервированных: ${count}`;
+      pillButton.textContent = 'Показать';
+    }
+    applyPillPosition();
+  }
+
+  /* ------------------------------ состояние ------------------------------ */
+
+  function applyRootState() {
+    const root = document.documentElement;
+    if (!root) return;
+    root.setAttribute('data-avr-enabled', state.enabled ? '1' : '0');
+    root.setAttribute('data-avr-reveal', state.reveal ? '1' : '0');
+  }
+
+  function setEnabled(next) {
+    state.enabled = Boolean(next);
+    if (!state.enabled) {
+      state.reveal = false;
+      stopObserver();
+      stopRescan();
+    } else {
+      startObserver();
+      startRescan();
+      scanAll();
+    }
+    applyRootState();
+    renderPill();
+  }
+
+  /* -------------------------------- запуск -------------------------------- */
+
+  function init() {
+    createPill();
+
+    if (!hasChromeApi()) {
+      // Тестовая страница вне расширения — работаем с настройками по умолчанию.
+      setEnabled(true);
+      return;
+    }
+
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== 'local') return;
+      if (changes.enabled) setEnabled(changes.enabled.newValue !== false);
+      if (changes.showPill) {
+        state.showPill = changes.showPill.newValue !== false;
+        renderPill();
+      }
+    });
+
+    chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+      if (!message) return false;
+      if (message.type === 'avr:getStats') {
+        sendResponse({ ok: true, stats: collectStats() });
+      } else if (message.type === 'avr:getDiagnostics') {
+        sendResponse({ ok: true, stats: collectDiagnostics() });
+      } else if (message.type === 'avr:setEnabled') {
+        setEnabled(message.enabled !== false);
+        sendResponse({ ok: true, stats: collectStats() });
+      }
+      return false;
+    });
+
+    chrome.storage.local.get({ enabled: true, showPill: true, pillPos: null }, (result) => {
+      if (!chrome.runtime.lastError && result) {
+        state.showPill = result.showPill !== false;
+        if (
+          result.pillPos &&
+          Number.isFinite(result.pillPos.x) &&
+          Number.isFinite(result.pillPos.y)
+        ) {
+          pillPos = { x: result.pillPos.x, y: result.pillPos.y };
+        }
+      }
+      setEnabled(!chrome.runtime.lastError && result ? result.enabled !== false : true);
+    });
+  }
+
+  if (document.documentElement.getAttribute('data-avr-init') === '1') return;
+  document.documentElement.setAttribute('data-avr-init', '1');
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+
+  window.addEventListener('pageshow', () => {
+    if (state.enabled) scanAll();
+  });
+})();
