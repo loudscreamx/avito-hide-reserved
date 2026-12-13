@@ -3,11 +3,13 @@
  * Content script: ищет карточки объявлений с бейджем «Зарезервировано» /
  * «Забронировано» (включая бейджи с иконками и бронь, помеченную только
  * иконкой часов) и прячет их.
+ * На странице объявления показывает плашку «Объявление зарезервировано».
  */
 (() => {
   'use strict';
 
   const ITEM_SELECTOR = '[data-marker="item"]';
+  const ITEM_VIEW_SELECTOR = '[data-marker="item-view"]';
   const TITLE_SELECTOR = '[data-marker="item-title"]';
   const DESCRIPTION_SELECTOR = '[data-marker="item-description"]';
   const RESERVED_ATTR = 'data-avr-reserved';
@@ -33,15 +35,31 @@
   const RESERVED_CORE_RE =
     /^(зарезервирован(?:о|а)?|забронирован(?:о|а)?|в брони|в резерве|резерв|бронь|холд)(?=\s|$|\.)/;
 
+  // Описание — сигнал только когда оно целиком про резерв:
+  // «Товар зарезервирован», «Бронь до пятницы». Длинные тексты и отрицания
+  // («Резерв снят, продаю») не считаются.
+  const DESCRIPTION_RESERVED_RE =
+    /^(?:товар\s+|объявление\s+)?(?:зарезервирован(?:о|а)?|забронирован(?:о|а)?|в брони|в резерве|резерв|бронь)(?=\s|$|[.,!])/;
+  const DESCRIPTION_MAX_LENGTH = 90;
+
+  // Страница объявления: Авито пишет «Товар зарезервирован» отдельным блоком.
+  const PAGE_RESERVED_RE = /^(?:товар|объявление)\s+(?:зарезервирован|забронирован)/;
+
   // Запасной вариант — текст всей карточки без заголовка и описания.
   const RESERVED_ANY_RE = /(забронирован|зарезервирован|в брони|в резерве)/i;
-  const RESERVED_NEGATION_RE = /не\s+(забронирован|зарезервирован)/i;
+  const NEGATION_RES = [
+    /не\s+(?:забронирован|зарезервирован)|не\s+(?:на|под)\s+(?:брон|резерв)/i,
+    /(?:резерв|брон[ьия]?|бронирован\w*)\s*[^.!]{0,20}?(?:снят[аоы]?|отмен[её]н[аоы]?|аннулир\w+|нет)/i,
+    /(?:снят[аоы]?|отмен[её]н[аоы]?)\s+(?:резерв|брон[ьия]?)/i,
+    /без\s+(?:резерва|брони)/i,
+  ];
 
   const state = {
     enabled: false,
     reveal: false,
     showPill: true,
     pillDismissed: false,
+    pageReserved: false,
   };
 
   const checkedSignatures = new WeakMap(); // элемент -> подпись содержимого
@@ -50,6 +68,7 @@
   let observer = null;
   let rescanTimer = 0;
   let lastUrl = location.href;
+  let pageStatusUrl = '';
 
   let pillHost = null;
   let pillEl = null;
@@ -85,7 +104,7 @@
     try {
       return chrome.runtime.getManifest().version;
     } catch (_) {
-      return '1.3.0';
+      return '1.4.0';
     }
   }
 
@@ -105,7 +124,44 @@
     return RESERVED_CORE_RE.test(text);
   }
 
+  function isNegated(text) {
+    return NEGATION_RES.some((re) => re.test(text));
+  }
+
   /* ------------------------------ детектор ------------------------------ */
+
+  function isDescriptionReserved(descriptionEl) {
+    if (!descriptionEl) return false;
+    const text = normalize(descriptionEl.textContent);
+    if (!text || text.length > DESCRIPTION_MAX_LENGTH) return false;
+    if (isNegated(text)) return false;
+    return DESCRIPTION_RESERVED_RE.test(text);
+  }
+
+  function isItemPage() {
+    return !!document.querySelector(ITEM_VIEW_SELECTOR);
+  }
+
+  // Блок «Товар зарезервирован» на странице объявления. Считаем один раз
+  // на адрес: блок не появляется динамически, а обход дерева небесплатный.
+  function detectPageReserved() {
+    if (!isItemPage()) return false;
+    const root = document.querySelector(ITEM_VIEW_SELECTOR);
+    if (!root) return false;
+
+    if (root.querySelector('[data-marker*="reserved" i], [data-marker*="booking" i]')) {
+      return true;
+    }
+
+    let budget = 4000;
+    for (const el of root.querySelectorAll('div, span, p, button')) {
+      if (budget-- <= 0) break;
+      if (el.children.length > 2) continue;
+      const text = directText(el);
+      if (text && text.length <= 60 && PAGE_RESERVED_RE.test(text)) return true;
+    }
+    return false;
+  }
 
   function isReserved(item) {
     const titleEl = item.querySelector(TITLE_SELECTOR);
@@ -126,9 +182,13 @@
     // 3. Бронь без текста: иконка часов.
     if (item.querySelector(RESERVED_ICON_SELECTOR)) return true;
 
-    // 4. Неизвестные бейджи: короткий текст или подсказка элемента.
+    // 4. Описание целиком про резерв — тоже повод скрыть карточку.
+    if (isDescriptionReserved(descriptionEl)) return true;
+
+    // 5. Неизвестные бейджи: короткий текст или подсказка элемента.
     for (const el of item.querySelectorAll(LEAF_SELECTOR)) {
       if (titleEl && titleEl.contains(el)) continue;
+      if (descriptionEl && descriptionEl.contains(el)) continue;
       if (isBadgeText(el.getAttribute('title')) || isBadgeText(el.getAttribute('aria-label'))) {
         return true;
       }
@@ -139,22 +199,28 @@
       if (isBadgeText(img.getAttribute('alt'))) return true;
     }
 
-    // 5. Запасной вариант: текст карточки без заголовка и описания.
+    // 6. Запасной вариант: текст карточки без заголовка и описания.
     let text = normalize(item.textContent);
     for (const node of [titleEl, descriptionEl]) {
       if (!node) continue;
       const part = normalize(node.textContent);
       if (part) text = text.replace(part, ' ');
     }
-    return RESERVED_ANY_RE.test(text) && !RESERVED_NEGATION_RE.test(text);
+    return RESERVED_ANY_RE.test(text) && !isNegated(text);
   }
 
   // Авито переиспользует DOM-узлы при скролле, поэтому храним «отпечаток»
-  // карточки: если содержимое изменилось — проверяем заново.
+  // карточки: если содержимое изменилось — проверяем заново. Текст бейджей
+  // входит в подпись, иначе смена «Бронь» → «Резерв» той же длины не заметна.
   function signature(item) {
     const link = item.querySelector('a[href]');
     const href = link ? link.getAttribute('href') : '';
-    return href + '|' + (item.textContent || '').length;
+    let badges = '';
+    for (const badge of item.querySelectorAll(BADGE_SELECTOR)) {
+      badges += normalize(badge.textContent).slice(0, 24);
+      if (badges.length > 72) break;
+    }
+    return href + '|' + (item.textContent || '').length + '|' + badges;
   }
 
   function processItem(item) {
@@ -196,8 +262,9 @@
   function syncUrl() {
     if (location.href === lastUrl) return;
     lastUrl = location.href;
-    if (!state.reveal) return;
-    state.reveal = false;
+    pageStatusUrl = ''; // статус страницы объявления считаем заново
+    state.pillDismissed = false; // закрытая плашка не тянется на новую страницу
+    if (state.reveal) state.reveal = false;
     applyRootState();
   }
 
@@ -261,6 +328,10 @@
   function scanAll() {
     if (!state.enabled) return;
     syncUrl();
+    if (location.href !== pageStatusUrl) {
+      pageStatusUrl = location.href;
+      state.pageReserved = detectPageReserved();
+    }
     for (const item of document.querySelectorAll(ITEM_SELECTOR)) processItem(item);
     renderPill();
   }
@@ -377,7 +448,7 @@
       padding: 0 6px;
       border-radius: 6px;
       background: #e5f6ff;
-      color: #009cf0;
+      color: #0076b3;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
     }
@@ -397,6 +468,9 @@
     .button:hover {
       background: #009cf0;
     }
+    .button[hidden] {
+      display: none;
+    }
     .button:focus-visible {
       outline: 2px solid #00aaff;
       outline-offset: 2px;
@@ -407,8 +481,8 @@
       border: 0;
       margin: 0;
       padding: 0;
-      width: 22px;
-      height: 22px;
+      width: 24px;
+      height: 24px;
       display: grid;
       place-items: center;
       border-radius: 50%;
@@ -574,15 +648,26 @@
     if (!pillHost) return;
 
     const count = state.enabled ? countReserved() : 0;
-    const visible =
+    const base =
       state.enabled &&
       state.showPill &&
       !state.pillDismissed &&
-      !isMessengerPage() &&
-      count > 0;
+      !isMessengerPage();
+    const showCount = base && count > 0;
+    const showPageStatus = base && !showCount && state.pageReserved;
+    const visible = showCount || showPageStatus;
     pillHost.style.display = visible ? '' : 'none';
     if (!visible) return;
 
+    if (showPageStatus) {
+      pillTextEl.textContent = 'Объявление зарезервировано';
+      pillTextEl.title = 'Авито помечает это объявление как зарезервированное';
+      pillButton.hidden = true;
+      applyPillPosition();
+      return;
+    }
+
+    pillButton.hidden = false;
     if (state.reveal) {
       pillTextEl.innerHTML = `Показаны все · <b>${count}</b>`;
       pillTextEl.title = `Показаны все объявления, зарезервированных: ${count}`;
@@ -608,6 +693,7 @@
     state.enabled = Boolean(next);
     if (!state.enabled) {
       state.reveal = false;
+      state.pageReserved = false;
       stopObserver();
       stopRescan();
     } else {
