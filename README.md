@@ -18,7 +18,10 @@
 
 <p>
   <a href="https://github.com/loudscreamx/avito-hide-reserved/releases/latest/download/avito-hide-reserved.zip">
-    <img src="docs/download.svg" alt="Скачать avito-hide-reserved.zip" width="380" height="76">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/download-dark.svg">
+      <img src="docs/download-light.svg" alt="Скачать avito-hide-reserved.zip" width="460" height="72">
+    </picture>
   </a>
 </p>
 
