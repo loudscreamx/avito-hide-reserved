@@ -8,17 +8,17 @@
 Убирает из Авито объявления с пометкой «Зарезервировано» и «Забронировано».</b></p>
 
 <p>
-  <a href="manifest.json"><img src="docs/badges/manifest-v3.svg" alt="Manifest V3" height="28"></a>
-  <a href="#установка"><img src="docs/badges/chrome.svg" alt="Chrome" height="28"></a>
-  <a href="#установка"><img src="docs/badges/edge.svg" alt="Edge" height="28"></a>
-  <a href="#установка"><img src="docs/badges/yandex.svg" alt="Яндекс Браузер" height="28"></a>
-  <a href="CHANGELOG.md"><img src="docs/badges/version.svg" alt="Версия 2.0.1" height="28"></a>
-  <a href="LICENSE"><img src="docs/badges/license.svg" alt="MIT" height="28"></a>
+  <a href="manifest.json"><img src="https://img.shields.io/badge/Manifest-V3-965eeb?style=flat-square" alt="Manifest V3"></a>
+  <a href="#установка"><img src="https://img.shields.io/badge/Chrome-supported-04e061?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome"></a>
+  <a href="#установка"><img src="https://img.shields.io/badge/Edge-supported-00aaff?style=flat-square&logo=microsoftedge&logoColor=white" alt="Edge"></a>
+  <a href="#установка"><img src="https://img.shields.io/badge/%D0%AF%D0%BD%D0%B4%D0%B5%D0%BA%D1%81%20%D0%91%D1%80%D0%B0%D1%83%D0%B7%D0%B5%D1%80-supported-ff4053?style=flat-square" alt="Яндекс Браузер"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.0.1-121722?style=flat-square" alt="Версия 2.0.1"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-6b7683?style=flat-square" alt="MIT"></a>
 </p>
 
 <p>
   <a href="https://github.com/loudscreamx/avito-hide-reserved/releases/latest/download/avito-hide-reserved.zip">
-    <img src="docs/badges/download.svg" alt="Скачать расширение" height="44">
+    <img src="https://img.shields.io/badge/%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-avito--hide--reserved.zip-04e061?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Скачать расширение" height="42">
   </a>
 </p>
 
@@ -109,9 +109,6 @@ npm ci
 npm test
 ```
 
-`npm run badges` пересобирает бейджи и кнопку скачивания в `docs/badges/`: версия
-берётся из `manifest.json`, цвета — из палитры логотипа Авито.
-
 `npm test` проверяет синтаксис, манифест и прогоняет наборы на `jsdom`:
 
 | Файл | Что проверяет |
@@ -138,8 +135,7 @@ avito-hide-reserved/
 ├── content.css            # правило скрытия
 ├── popup.html/css/js      # попап: сводка, настройки, отчёт
 ├── icons/                 # иконки 16/32/48/128
-├── docs/                  # баннер, макет попапа и бейджи (SVG)
-├── scripts/               # генератор бейджей для README
+├── docs/                  # баннер и макет попапа (SVG)
 ├── demo.html              # локальная страница для проверки детектора
 ├── tests/                 # тесты на jsdom
 ├── .github/workflows/     # CI и сборка релиза по тегу

@@ -5,7 +5,6 @@
   "description": "Расширение, которое скрывает зарезервированные объявления на Авито",
   "license": "MIT",
   "scripts": {
-    "badges": "node scripts/make-badges.mjs",
     "lint": "node --check content.js && node --check popup.js && node --check background.js && node -e \"JSON.parse(require('fs').readFileSync('manifest.json','utf8'))\"",
     "test": "npm run lint && node tests/detector.test.mjs && node tests/pill-position.test.mjs && node tests/background.test.mjs && node tests/stats.test.mjs && node tests/home.test.mjs && node tests/item-page.test.mjs && node tests/popup.test.mjs"
   },
