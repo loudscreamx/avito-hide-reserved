@@ -48,25 +48,26 @@ console.log('\nГлавная: карточки без data-marker="item"');
 
   const pill = pillState(dom);
   check(results, 'плашка показывает счётчик', pill.visible && pill.text.includes('Скрыто'), pill.text);
-  check(results, 'переключатель главной виден', pill.homeHidden === false);
-  check(results, 'переключатель нажат', pill.homePressed === 'true');
+  check(results, 'тумблер виден', pill.switchHidden === false);
+  check(results, 'это переключатель для скринридера', pill.switchRole === 'switch');
+  check(results, 'тумблер включён', pill.switchChecked === 'true');
+  check(results, 'тумблер подписан', pill.switchLabel === 'Скрывать', pill.switchLabel);
 
-  // Выключаем главную прямо из плашки.
-  clickPill(dom, '.home');
+  // Выключаем скрытие на главной прямо из плашки.
+  clickPill(dom, '.switch');
   await wait(50);
   const after = pillState(dom);
   check(results, 'после выключения карточки снова видны',
     doc.documentElement.getAttribute('data-avr-hide') === '0');
-  check(results, 'плашка говорит «Найдено»', after.text.startsWith('Найдено'), after.text);
-  check(results, 'кнопка предлагает скрыть', after.text && after.buttonHidden === false);
-  check(results, 'переключатель отжат', after.homePressed === 'false');
+  check(results, 'плашка говорит «Показано»', after.text.startsWith('Показано'), after.text);
+  check(results, 'тумблер выключен', after.switchChecked === 'false');
   check(results, 'карточка осталась размеченной', cards[0].getAttribute('data-avr-reserved') === '1');
 
-  // Кнопка «Скрыть» включает скрытие обратно.
-  clickPill(dom, '.button');
+  // Повторное нажатие возвращает скрытие.
+  clickPill(dom, '.switch');
   await wait(50);
   const back = pillState(dom);
-  check(results, 'кнопка «Скрыть» возвращает скрытие',
+  check(results, 'тумблер возвращает скрытие',
     doc.documentElement.getAttribute('data-avr-hide') === '1');
   check(results, 'счётчик снова «Скрыто»', back.text.startsWith('Скрыто'), back.text);
   dom.window.close();
@@ -102,7 +103,7 @@ console.log('\nНе главная: переключателя главной н
       <div class="styles-galleryBadge-a"><span>Забронировано</span></div></div>
   </body></html>`, 'https://www.avito.ru/moskva/telefony');
   const pill = pillState(dom);
-  check(results, 'на выдаче переключатель главной скрыт', pill.homeHidden === true);
+  check(results, 'на выдаче тоже есть тумблер', pill.switchHidden === false && pill.switchChecked === 'true');
   check(results, 'скрытие работает без флага главной',
     dom.window.document.documentElement.getAttribute('data-avr-hide') === '1');
   dom.window.close();

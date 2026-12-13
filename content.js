@@ -81,8 +81,7 @@
   let pillHost = null;
   let pillEl = null;
   let pillTextEl = null;
-  let pillButton = null;
-  let pillHomeButton = null;
+  let pillSwitch = null;
   let pillPos = null;
   let dragState = null;
 
@@ -113,7 +112,7 @@
     try {
       return chrome.runtime.getManifest().version;
     } catch (_) {
-      return '1.5.0';
+      return '1.6.0';
     }
   }
 
@@ -519,53 +518,57 @@
       font-weight: 700;
       font-variant-numeric: tabular-nums;
     }
-    .button {
+    /* Тумблер «Скрывать»: тот же язык, что у переключателей в попапе. */
+    .switch {
       flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
       appearance: none;
       border: 0;
       margin: 0 0 0 2px;
-      padding: 7px 12px;
-      border-radius: 8px;
-      background: #00aaff;
-      color: #fff;
+      padding: 2px;
+      background: none;
+      color: #1a1a1a;
       font: 600 12px/1 "Avito Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
       cursor: pointer;
-      transition: background 0.15s ease;
     }
-    .button:hover {
-      background: #009cf0;
-    }
-    .button[hidden] {
+    .switch[hidden] {
       display: none;
     }
-    .button:focus-visible {
+    .switch .track {
+      position: relative;
+      display: block;
+      width: 36px;
+      height: 20px;
+      border-radius: 999px;
+      background: #cfd8e3;
+      transition: background 0.18s ease;
+    }
+    .switch .thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      transition: transform 0.18s ease;
+    }
+    .switch[aria-checked="true"] .track {
+      background: #00aaff;
+    }
+    .switch[aria-checked="true"] .thumb {
+      transform: translateX(16px);
+    }
+    .switch:hover .track {
+      filter: brightness(0.96);
+    }
+    .switch:focus-visible {
       outline: 2px solid #00aaff;
       outline-offset: 2px;
-    }
-    .home {
-      flex: 0 0 auto;
-      appearance: none;
-      border: 1px solid #d7e3ee;
-      margin: 0;
-      padding: 5px 9px;
-      border-radius: 8px;
-      background: #f4f9ff;
-      color: #0076b3;
-      font: 600 11px/1 "Avito Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-    }
-    .home[aria-pressed="false"] {
-      background: #f2f2f2;
-      border-color: #e0e0e0;
-      color: #8a8a8a;
-    }
-    .home[hidden] {
-      display: none;
-    }
-    .home:focus-visible {
-      outline: 2px solid #00aaff;
-      outline-offset: 2px;
+      border-radius: 999px;
     }
     .close {
       flex: 0 0 auto;
@@ -652,8 +655,8 @@
 
     pillEl = document.createElement('div');
     pillEl.className = 'pill';
-    pillEl.setAttribute('role', 'status');
-    pillEl.setAttribute('aria-live', 'polite');
+    pillEl.setAttribute('role', 'group');
+    pillEl.setAttribute('aria-label', 'Скрытие зарезервированных объявлений');
     pillEl.title = 'Плашку можно перетащить';
 
     const dot = document.createElement('span');
@@ -661,34 +664,46 @@
 
     pillTextEl = document.createElement('span');
     pillTextEl.className = 'text';
+    // Скринридеру сообщаем только счётчик, а не всю плашку с кнопками.
+    pillTextEl.setAttribute('role', 'status');
+    pillTextEl.setAttribute('aria-live', 'polite');
 
-    pillButton = document.createElement('button');
-    pillButton.type = 'button';
-    pillButton.className = 'button';
-    pillButton.addEventListener('click', () => {
+    pillSwitch = document.createElement('button');
+    pillSwitch.type = 'button';
+    pillSwitch.className = 'switch';
+    pillSwitch.setAttribute('role', 'switch');
+    pillSwitch.setAttribute('aria-checked', 'true');
+    pillSwitch.title = 'Скрывать зарезервированные';
+
+    const switchLabel = document.createElement('span');
+    switchLabel.className = 'label';
+    switchLabel.textContent = 'Скрывать';
+
+    const switchTrack = document.createElement('span');
+    switchTrack.className = 'track';
+    const switchThumb = document.createElement('span');
+    switchThumb.className = 'thumb';
+    switchTrack.appendChild(switchThumb);
+    pillSwitch.append(switchLabel, switchTrack);
+
+    pillSwitch.addEventListener('click', () => {
       if (hidingActive()) {
-        state.reveal = true;
+        if (isHomePage()) {
+          // На главной тумблер — это и есть настройка «Скрывать на главной»,
+          // поэтому состояние сохраняется, а не живёт до перезагрузки.
+          state.hideHome = false;
+          state.reveal = false;
+          saveHideHome();
+        } else {
+          state.reveal = true;
+        }
       } else {
         state.reveal = false;
-        if (isHomePage() && !state.hideHome) {
+        if (isHomePage()) {
           state.hideHome = true;
           saveHideHome();
         }
       }
-      applyRootState();
-      renderPill();
-    });
-
-    // Отдельный переключатель главной прямо в плашке: на главной Авито
-    // раскладка другая, и скрывать там хочется не всегда.
-    pillHomeButton = document.createElement('button');
-    pillHomeButton.type = 'button';
-    pillHomeButton.className = 'home';
-    pillHomeButton.textContent = 'Главная';
-    pillHomeButton.title = 'Скрывать зарезервированные на главной странице';
-    pillHomeButton.addEventListener('click', () => {
-      state.hideHome = !state.hideHome;
-      saveHideHome();
       applyRootState();
       renderPill();
     });
@@ -707,7 +722,7 @@
     // Перетаскивание плашки, чтобы она не закрывала элементы Авито.
     pillEl.addEventListener('pointerdown', (event) => {
       if (event.button !== 0) return;
-      if (event.target.closest('.button, .close, .home')) return;
+      if (event.target.closest('.switch, .close')) return;
       const rect = pillEl.getBoundingClientRect();
       dragState = {
         pointerId: event.pointerId,
@@ -749,7 +764,7 @@
     pillEl.addEventListener('pointerup', finishDrag);
     pillEl.addEventListener('pointercancel', finishDrag);
 
-    pillEl.append(dot, pillTextEl, pillHomeButton, pillButton, closeButton);
+    pillEl.append(dot, pillTextEl, pillSwitch, closeButton);
     shadow.append(style, pillEl);
     document.documentElement.appendChild(pillHost);
 
@@ -776,32 +791,26 @@
     if (showPageStatus) {
       pillTextEl.textContent = 'Объявление зарезервировано';
       pillTextEl.title = 'Авито помечает это объявление как зарезервированное';
-      pillButton.hidden = true;
-      pillHomeButton.hidden = true;
+      pillSwitch.hidden = true;
       applyPillPosition();
       return;
     }
 
-    const onHome = isHomePage();
-    pillHomeButton.hidden = !onHome;
-    pillHomeButton.setAttribute('aria-pressed', state.hideHome ? 'true' : 'false');
-    pillHomeButton.title = state.hideHome
-      ? 'Скрывать зарезервированные на главной: включено'
-      : 'Скрывать зарезервированные на главной: выключено';
+    const hidden = hidingActive();
+    pillSwitch.hidden = false;
+    pillSwitch.setAttribute('aria-checked', hidden ? 'true' : 'false');
+    pillSwitch.title = hidden
+      ? 'Зарезервированные скрыты — выключите тумблер, чтобы показать'
+      : isHomePage()
+        ? 'Скрытие на главной выключено — включите тумблер'
+        : 'Зарезервированные показаны — включите тумблер, чтобы скрыть';
 
-    pillButton.hidden = false;
-    if (state.reveal) {
-      pillTextEl.innerHTML = `Показаны все · <b>${count}</b>`;
-      pillTextEl.title = `Показаны все объявления, зарезервированных: ${count}`;
-      pillButton.textContent = 'Скрыть';
-    } else if (onHome && !state.hideHome) {
-      pillTextEl.innerHTML = `Найдено: <b>${count}</b>`;
-      pillTextEl.title = `Найдено зарезервированных: ${count} — скрытие на главной выключено`;
-      pillButton.textContent = 'Скрыть';
-    } else {
+    if (hidden) {
       pillTextEl.innerHTML = `Скрыто: <b>${count}</b>`;
       pillTextEl.title = `Скрыто зарезервированных: ${count}`;
-      pillButton.textContent = 'Показать';
+    } else {
+      pillTextEl.innerHTML = `Показано: <b>${count}</b>`;
+      pillTextEl.title = `Найдено зарезервированных: ${count} — скрытие выключено`;
     }
     applyPillPosition();
   }

@@ -27,7 +27,7 @@ const reserved = await loadContentPage(
   const pill = pillState(reserved);
   check(results, 'плашка «Объявление зарезервировано» показана', pill.visible === true, JSON.stringify(pill));
   check(results, 'текст плашки верный', pill.text === 'Объявление зарезервировано', pill.text);
-  check(results, 'кнопка «Показать» скрыта', pill.buttonHidden === true);
+  check(results, 'тумблер на странице объявления скрыт', pill.switchHidden === true);
   reserved.window.close();
 }
 

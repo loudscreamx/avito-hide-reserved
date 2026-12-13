@@ -42,23 +42,23 @@ export function pillState(dom) {
   if (!host) return { exists: false };
   const root = host.shadowRoot;
   const text = root ? root.querySelector('.text') : null;
-  const button = root ? root.querySelector('.button') : null;
+  const toggle = root ? root.querySelector('.switch') : null;
   const close = root ? root.querySelector('.close') : null;
-  const home = root ? root.querySelector('.home') : null;
   const style = root ? root.querySelector('style') : null;
   return {
     exists: true,
     visible: host.style.display !== 'none',
     text: text ? text.textContent.trim() : '',
-    buttonHidden: button ? button.hidden : null,
+    switchHidden: toggle ? toggle.hidden : null,
+    switchChecked: toggle ? toggle.getAttribute('aria-checked') : null,
+    switchLabel: toggle && toggle.querySelector('.label') ? toggle.querySelector('.label').textContent : null,
+    switchRole: toggle ? toggle.getAttribute('role') : null,
     closeSize: close ? [close.offsetWidth, close.offsetHeight] : null,
-    homeHidden: home ? home.hidden : null,
-    homePressed: home ? home.getAttribute('aria-pressed') : null,
     styleText: style ? style.textContent : '',
   };
 }
 
-/** Нажать кнопку внутри плашки: .button, .home или .close. */
+/** Нажать элемент внутри плашки: .switch или .close. */
 export function clickPill(dom, selector) {
   const host = dom.window.document.getElementById('avr-pill-host');
   const button = host && host.shadowRoot ? host.shadowRoot.querySelector(selector) : null;
