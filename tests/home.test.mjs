@@ -179,6 +179,39 @@ console.log('\nГлавная: бронь только иконкой часов
   dom.window.close();
 }
 
+console.log('\nГлавная: обвязка бейджа не принимается за карточку');
+
+{
+  // Внутри ячейки у «медиа»-блока есть одноимённый сосед (цена) — старый
+  // код останавливался на нём, и скрывалась только картинка.
+  const html = `<!doctype html><html><body><div class="row">
+    <div class="cell">
+      <div class="media">
+        <a href="/coffee"><img alt=""></a>
+        <span class="title">Капсульная кофемашина</span>
+        <span class="chip"><span data-marker="saleIcon/time16-icon"></span></span>
+      </div>
+      <div class="media"><span class="price">2 300 ₽</span></div>
+    </div>
+    <div class="cell">
+      <div class="media">
+        <a href="/printer"><img alt=""></a>
+        <span class="title">Принтер лазерный</span>
+      </div>
+      <div class="media"><span class="price">900 ₽</span></div>
+    </div>
+  </div></body></html>`;
+  const dom = await loadContentPage(html, 'https://www.avito.ru/');
+  const doc = dom.window.document;
+  const cells = [...doc.querySelectorAll('.cell')];
+
+  check(results, 'скрывается вся ячейка, а не только медиа-блок',
+    cells[0].getAttribute('data-avr-reserved') === '1' &&
+    !doc.querySelector('.media').hasAttribute('data-avr-reserved'));
+  check(results, 'соседняя карточка не тронута', !cells[1].hasAttribute('data-avr-reserved'));
+  dom.window.close();
+}
+
 console.log('\nНе главная: переключателя главной нет');
 
 {

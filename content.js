@@ -134,7 +134,7 @@
     try {
       return chrome.runtime.getManifest().version;
     } catch (_) {
-      return '2.0.3';
+      return '2.0.4';
     }
   }
 
@@ -189,11 +189,13 @@
     return true;
   }
 
-  function hasSiblingOfSameTag(el) {
+  // Сосед-карточка, а не просто соседний span в обвязке бейджа.
+  function hasCardSibling(el) {
     const parent = el.parentElement;
     if (!parent) return false;
     for (const sibling of parent.children) {
-      if (sibling !== el && sibling.tagName === el.tagName) return true;
+      if (sibling === el || sibling.tagName !== el.tagName) continue;
+      if (looksLikeCard(sibling)) return true;
     }
     return false;
   }
@@ -213,7 +215,7 @@
       if (el.querySelectorAll('a[href]').length > MAX_CARD_LINKS) break;
       if (!looksLikeCard(el)) continue;
       card = el;
-      if (hasSiblingOfSameTag(el)) return el;
+      if (hasCardSibling(el)) return el;
     }
     return card;
   }
@@ -504,7 +506,18 @@
       if (html.length >= 3) break;
       html.push(badge.outerHTML.slice(0, 700));
     }
-    return Object.assign({}, stats, { badgeHtml: html });
+    // Разметка вокруг иконок часов: по ней видно, почему карточка не нашлась.
+    const clocks = [];
+    for (const icon of document.querySelectorAll(RESERVED_ICON_SELECTOR)) {
+      if (clocks.length >= 2) break;
+      let el = icon;
+      for (let up = 0; up < 4 && el.parentElement; up += 1) el = el.parentElement;
+      clocks.push({
+        html: el.outerHTML.slice(0, 900),
+        card: findCardFromBadge(icon) ? 'found' : 'not found',
+      });
+    }
+    return Object.assign({}, stats, { badgeHtml: html, clockHtml: clocks });
   }
 
   /* ------------------------------ плашка UI ------------------------------- */
