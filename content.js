@@ -8,7 +8,10 @@
 (() => {
   'use strict';
 
-  const ITEM_SELECTOR = '[data-marker="item"]';
+  // item — карточки выдачи, избранного и продавца; bx-recommendations-block-item —
+  // карточки в блоке «Рекомендации» на странице объявления.
+  const ITEM_SELECTOR =
+    '[data-marker="item"], [data-marker="bx-recommendations-block-item"]';
   const ITEM_VIEW_SELECTOR = '[data-marker="item-view"]';
   const TITLE_SELECTOR = '[data-marker="item-title"]';
   const DESCRIPTION_SELECTOR = '[data-marker="item-description"]';
@@ -131,7 +134,7 @@
     try {
       return chrome.runtime.getManifest().version;
     } catch (_) {
-      return '2.0.5';
+      return '2.1.0';
     }
   }
 

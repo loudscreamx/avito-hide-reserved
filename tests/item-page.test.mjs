@@ -54,6 +54,34 @@ const listPage = await loadContentPage(`<!doctype html><html><body>
   listPage.window.close();
 }
 
+// Рекомендации на странице объявления собраны маркером
+// bx-recommendations-block-item, а не item, — их нужно скрывать так же.
+{
+  const recPage = await loadContentPage(`<!doctype html><html><body>
+    <div data-marker="item-view">
+      <h1 data-marker="item-title">Кофемашина Nespresso</h1>
+      <div data-marker="item-price">2 300 ₽</div>
+    </div>
+    <div data-marker="i2i-carousel">
+      <div data-marker="bx-recommendations-block-item">
+        <a href="/r1" data-marker="item-title">Принтер лазерный</a>
+        <div class="styles-galleryBadge-x"><span>Забронировано</span></div>
+      </div>
+      <div data-marker="bx-recommendations-block-item">
+        <a href="/r2" data-marker="item-title">Планшет Samsung</a>
+        <div data-marker="item-description">Новый</div>
+      </div>
+    </div>
+  </body></html>`, 'https://www.avito.ru/moskva/bytovaya_tehnika/kofemashina_nespresso_krups_8498015177');
+  const doc = recPage.window.document;
+  const cards = [...doc.querySelectorAll('[data-marker="bx-recommendations-block-item"]')];
+
+  check(results, 'забронированная рекомендация скрывается',
+    cards[0].getAttribute('data-avr-reserved') === '1');
+  check(results, 'обычная рекомендация остаётся', !cards[1].hasAttribute('data-avr-reserved'));
+  recPage.window.close();
+}
+
 // Авито рисует блок статуса после гидратации: плашка должна догнать.
 {
   const late = await loadContentPage(

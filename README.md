@@ -12,7 +12,7 @@
   <a href="#установка"><img src="https://img.shields.io/badge/Chrome-supported-c8f2da?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome"></a>
   <a href="#установка"><img src="https://img.shields.io/badge/Edge-supported-cdeaff?style=flat-square&logo=microsoftedge&logoColor=white" alt="Edge"></a>
   <a href="#установка"><img src="https://img.shields.io/badge/%D0%AF%D0%BD%D0%B4%D0%B5%D0%BA%D1%81%20%D0%91%D1%80%D0%B0%D1%83%D0%B7%D0%B5%D1%80-supported-ffd6dc?style=flat-square" alt="Яндекс Браузер"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.0.5-e3e8f0?style=flat-square" alt="Версия 2.0.5"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.1.0-e3e8f0?style=flat-square" alt="Версия 2.1.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-eef1f6?style=flat-square" alt="MIT"></a>
 </p>
 
@@ -89,7 +89,7 @@
 
 Content script ищет карточки и проверяет бейджи внутри:
 
-- `[data-marker="item"]` в выдаче, избранном и у продавца;
+- `[data-marker="item"]` в выдаче, избранном и у продавца, а также карточки рекомендаций на странице объявления (`bx-recommendations-block-item`);
 - на главной карточка определяется по бейджу: подъём от бейджа до ячейки сетки — предка, у которого есть соседи-карточки;
 - бейджи `textBadgeContent`, `galleryBadge`, `data-marker`-бейджи, классы и маркеры с `reserved`;
 - описание считается сигналом, только если целиком состоит из пометки о резерве, и никогда — если резерв отрицается.
