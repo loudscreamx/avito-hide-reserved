@@ -28,7 +28,7 @@ const demo = await loadFilePage('demo.html');
   }
   check(results, `demo.html: все ${total} кейсов`, matched === total, `${matched}/${total}`);
   const hidden = doc.querySelectorAll('[data-avr-reserved="1"]').length;
-  check(results, 'demo.html: скрыто 6 из 11', hidden === 6, `скрыто ${hidden}`);
+  check(results, 'demo.html: скрыто 5 из 11', hidden === 5, `скрыто ${hidden}`);
 }
 demo.window.close();
 
@@ -88,7 +88,7 @@ console.log('\nБейджи из реальной разметки Авито');
   check(results, 'galleryBadge с иконкой «Забронировано» скрывается', hide(0));
   check(results, 'data-marker-бейдж скрывается', hide(1));
   check(results, 'textBadgeContent с SVG скрывается', hide(2));
-  check(results, 'только иконка часов скрывается', hide(3));
+  check(results, 'иконка часов у цены карточку не скрывает', !hide(3));
   check(results, '«Резервный диск» остаётся', !hide(4));
   dom.window.close();
 }

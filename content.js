@@ -25,9 +25,6 @@
     '[data-marker*="status" i]',
   ].join(',');
 
-  // Бронь может быть помечена только иконкой часов, без текста.
-  const RESERVED_ICON_SELECTOR = '[data-marker="saleIcon/time16-icon"]';
-
   // Широкий поиск по тексту бейджа (бейдж небольшой, поэтому безопасно).
   const RESERVED_BADGE_RE = /(зарезервир|забронир|бронь|резерв)/i;
 
@@ -134,7 +131,7 @@
     try {
       return chrome.runtime.getManifest().version;
     } catch (_) {
-      return '2.0.4';
+      return '2.0.5';
     }
   }
 
@@ -232,13 +229,6 @@
       if (card) found.add(card);
     }
 
-    // Бронь без текста: иконка часов. На выдаче её ловит isReserved,
-    // а на главной карточки без data-marker="item" — только этот путь.
-    for (const icon of document.querySelectorAll(RESERVED_ICON_SELECTOR)) {
-      const card = findCardFromBadge(icon);
-      if (card) found.add(card);
-    }
-
     for (const el of document.querySelectorAll(
       `[${RESERVED_ATTR}="1"][${HOME_CARD_TAG}="1"]`
     )) {
@@ -289,13 +279,10 @@
     // 2. Явные reserved-классы/маркеры.
     if (item.querySelector('[data-marker*="reserved" i], [class*="reserved" i]')) return true;
 
-    // 3. Бронь без текста: иконка часов.
-    if (item.querySelector(RESERVED_ICON_SELECTOR)) return true;
-
-    // 4. Описание целиком про резерв — тоже повод скрыть карточку.
+    // 3. Описание целиком про резерв — тоже повод скрыть карточку.
     if (isDescriptionReserved(descriptionEl)) return true;
 
-    // 5. Неизвестные бейджи: короткий текст или подсказка элемента.
+    // 4. Неизвестные бейджи: короткий текст или подсказка элемента.
     for (const el of item.querySelectorAll(LEAF_SELECTOR)) {
       if (titleEl && titleEl.contains(el)) continue;
       if (descriptionEl && descriptionEl.contains(el)) continue;
@@ -309,7 +296,7 @@
       if (isBadgeText(img.getAttribute('alt'))) return true;
     }
 
-    // 6. Запасной вариант: текст карточки без заголовка и описания.
+    // 5. Запасной вариант: текст карточки без заголовка и описания.
     let text = normalize(item.textContent);
     for (const node of [titleEl, descriptionEl]) {
       if (!node) continue;
@@ -494,7 +481,6 @@
       url: location.href,
       items: document.querySelectorAll(ITEM_SELECTOR).length,
       hidden: countReserved(),
-      clockIcons: document.querySelectorAll(RESERVED_ICON_SELECTOR).length,
       badgeSamples: badges,
     };
   }
@@ -506,18 +492,7 @@
       if (html.length >= 3) break;
       html.push(badge.outerHTML.slice(0, 700));
     }
-    // Разметка вокруг иконок часов: по ней видно, почему карточка не нашлась.
-    const clocks = [];
-    for (const icon of document.querySelectorAll(RESERVED_ICON_SELECTOR)) {
-      if (clocks.length >= 2) break;
-      let el = icon;
-      for (let up = 0; up < 4 && el.parentElement; up += 1) el = el.parentElement;
-      clocks.push({
-        html: el.outerHTML.slice(0, 900),
-        card: findCardFromBadge(icon) ? 'found' : 'not found',
-      });
-    }
-    return Object.assign({}, stats, { badgeHtml: html, clockHtml: clocks });
+    return Object.assign({}, stats, { badgeHtml: html });
   }
 
   /* ------------------------------ плашка UI ------------------------------- */

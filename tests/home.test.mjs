@@ -153,7 +153,7 @@ console.log('\nГлавная: прячется ячейка сетки, а не
   dom.window.close();
 }
 
-console.log('\nГлавная: бронь только иконкой часов');
+console.log('\nГлавная: иконка часов у цены — не бронь');
 
 {
   const html = `<!doctype html><html><body><div class="row">
@@ -173,9 +173,8 @@ console.log('\nГлавная: бронь только иконкой часов
   const doc = dom.window.document;
   const cells = [...doc.querySelectorAll('.cell')];
 
-  check(results, 'карточка с иконкой часов скрывается', cells[0].getAttribute('data-avr-reserved') === '1');
-  check(results, 'обычная карточка остаётся', !cells[1].hasAttribute('data-avr-reserved'));
-  check(results, 'иконка часов не отдельная цель', !doc.querySelector('[data-marker="saleIcon/time16-icon"]').hasAttribute('data-avr-reserved'));
+  check(results, 'карточка с иконкой часов у цены остаётся', cells[0].getAttribute('data-avr-reserved') !== '1');
+  check(results, 'обычная карточка тоже остаётся', !cells[1].hasAttribute('data-avr-reserved'));
   dom.window.close();
 }
 
@@ -189,7 +188,7 @@ console.log('\nГлавная: обвязка бейджа не принимае
       <div class="media">
         <a href="/coffee"><img alt=""></a>
         <span class="title">Капсульная кофемашина</span>
-        <span class="chip"><span data-marker="saleIcon/time16-icon"></span></span>
+        <span class="chip"><span class="badge">Забронировано</span></span>
       </div>
       <div class="media"><span class="price">2 300 ₽</span></div>
     </div>
