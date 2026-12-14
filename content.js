@@ -134,7 +134,7 @@
     try {
       return chrome.runtime.getManifest().version;
     } catch (_) {
-      return '2.0.2';
+      return '2.0.3';
     }
   }
 
@@ -227,6 +227,13 @@
       if (!text || text.length > 60) continue;
       if (!RESERVED_BADGE_RE.test(text)) continue;
       const card = findCardFromBadge(badge);
+      if (card) found.add(card);
+    }
+
+    // Бронь без текста: иконка часов. На выдаче её ловит isReserved,
+    // а на главной карточки без data-marker="item" — только этот путь.
+    for (const icon of document.querySelectorAll(RESERVED_ICON_SELECTOR)) {
+      const card = findCardFromBadge(icon);
       if (card) found.add(card);
     }
 

@@ -153,6 +153,32 @@ console.log('\nГлавная: прячется ячейка сетки, а не
   dom.window.close();
 }
 
+console.log('\nГлавная: бронь только иконкой часов');
+
+{
+  const html = `<!doctype html><html><body><div class="row">
+    <div class="cell">
+      <a href="/clock"><img alt=""></a>
+      <a class="title" href="/clock">Капсульная кофемашина</a>
+      <span class="styles-galleryBadge-x"><span data-marker="saleIcon/time16-icon"></span></span>
+      <div class="price">2 300 ₽</div>
+    </div>
+    <div class="cell">
+      <a href="/plain"><img alt=""></a>
+      <a class="title" href="/plain">Принтер лазерный</a>
+      <div class="price">900 ₽</div>
+    </div>
+  </div></body></html>`;
+  const dom = await loadContentPage(html, 'https://www.avito.ru/');
+  const doc = dom.window.document;
+  const cells = [...doc.querySelectorAll('.cell')];
+
+  check(results, 'карточка с иконкой часов скрывается', cells[0].getAttribute('data-avr-reserved') === '1');
+  check(results, 'обычная карточка остаётся', !cells[1].hasAttribute('data-avr-reserved'));
+  check(results, 'иконка часов не отдельная цель', !doc.querySelector('[data-marker="saleIcon/time16-icon"]').hasAttribute('data-avr-reserved'));
+  dom.window.close();
+}
+
 console.log('\nНе главная: переключателя главной нет');
 
 {

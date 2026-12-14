@@ -1,6 +1,6 @@
 {
   "name": "avito-hide-reserved",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "private": true,
   "description": "Расширение, которое скрывает зарезервированные объявления на Авито",
   "license": "MIT",
