@@ -12,7 +12,7 @@
   <a href="#установка"><img src="https://img.shields.io/badge/Chrome-supported-c8f2da?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome"></a>
   <a href="#установка"><img src="https://img.shields.io/badge/Edge-supported-cdeaff?style=flat-square&logo=microsoftedge&logoColor=white" alt="Edge"></a>
   <a href="#установка"><img src="https://img.shields.io/badge/%D0%AF%D0%BD%D0%B4%D0%B5%D0%BA%D1%81%20%D0%91%D1%80%D0%B0%D1%83%D0%B7%D0%B5%D1%80-supported-ffd6dc?style=flat-square" alt="Яндекс Браузер"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.1.1-e3e8f0?style=flat-square" alt="Версия 2.1.1"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.2.0-e3e8f0?style=flat-square" alt="Версия 2.2.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-eef1f6?style=flat-square" alt="MIT"></a>
 </p>
 
@@ -42,6 +42,7 @@
 | **Скрывает в списках** | Поиск, избранное, объявления продавца — карточки с бронью исчезают из выдачи |
 | **Работает на главной** | Карточки главной собраны другой разметкой, для них отдельный поиск карточки по бейджу |
 | **Страница объявления** | Если Авито пишет «Товар зарезервирован», расширение показывает это в плашке |
+| **Помнит резерв после просмотра** | Авито после просмотра убирает бейдж «Забронировано» с карточки, но расширение запоминает ID объявления с «Товар зарезервирован» и прячет его карточки дальше |
 | **Счётчик на иконке** | Число скрытых на вкладке — на значке расширения, без плашек поверх выдачи |
 | **Не путает с товаром** | «Резервный диск Seagate» и «Продам бронь на базу отдыха» остаются на месте |
 | **Понимает отрицания** | «Резерв снят, продаю» и «Товар не зарезервирован» не скрываются |
@@ -102,6 +103,8 @@ html[data-avr-hide="1"] [data-avr-reserved="1"] {
 }
 ```
 
+Если на странице объявления есть блок «Товар зарезервирован», его ID запоминается в `chrome.storage.local` — карточка с этим ID скрывается и тогда, когда Авито уже снял с неё бейдж «Забронировано» после просмотра. Если резерв снят, ID забывается.
+
 Число скрытых content script отправляет в service worker, тот ставит бейдж на иконку вкладки (`background.js`).
 
 ## Конфиденциальность
@@ -123,7 +126,8 @@ npm test
 | :--- | :--- |
 | `tests/detector.test.mjs` | `demo.html`, спорные описания, реальные бейджи, переиспользование DOM-узла |
 | `tests/home.test.mjs` | Карточки главной, ячейка сетки вместо внутреннего блока, тумблеры |
-| `tests/item-page.test.mjs` | Плашка на странице объявления, в том числе после гидратации |
+| `tests/item-page.test.mjs` | Плашка на странице объявления, рекомендации, скрытие ячейки сетки |
+| `tests/memory.test.mjs` | Запоминание ID зарезервированного объявления и скрытие его карточек |
 | `tests/pill-position.test.mjs` | Миграция позиции плашки и отправка счётчика |
 | `tests/popup.test.mjs` | Попап на заглушке `chrome.*`: сводка, подробности, переключатели |
 | `tests/background.test.mjs` | Service worker: бейдж на иконке, ноль, кап 999, сброс при перезагрузке |

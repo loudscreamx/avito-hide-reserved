@@ -91,6 +91,12 @@
   let pageStatusUrl = '';
   let pageStatusTries = 0;
 
+  // Запомненные ID объявлений, у которых на странице был блок
+  // «Товар зарезервирован». Авито после просмотра убирает бейдж
+  // «Забронировано» с карточки, но ID остаётся — по нему и прячем.
+  const REMEMBERED_MAX = 400;
+  const rememberedReserved = new Map(); // id -> timestamp
+
   let pillHost = null;
   let pillEl = null;
   let pillExpandBtn = null;
@@ -134,7 +140,7 @@
     try {
       return chrome.runtime.getManifest().version;
     } catch (_) {
-      return '2.1.1';
+      return '2.2.0';
     }
   }
 
@@ -247,6 +253,58 @@
 
   // Блок «Товар зарезервирован» на странице объявления. Считаем один раз
   // на адрес: блок не появляется динамически, а обход дерева небесплатный.
+  function itemIdFromUrl(href) {
+    const match = String(href || '').match(/[-_](\d{5,})(?:[/?#]|$)/);
+    return match ? match[1] : '';
+  }
+
+  // ID карточки: у выдачи есть data-item-id, у рекомендаций и главной — ссылка.
+  function cardId(item) {
+    const attr = item.getAttribute('data-item-id');
+    if (attr) return attr;
+    const link = item.querySelector('a[href]');
+    return link ? itemIdFromUrl(link.getAttribute('href')) : '';
+  }
+
+  function pruneRemembered() {
+    if (rememberedReserved.size <= REMEMBERED_MAX) return;
+    const oldest = [...rememberedReserved.entries()]
+      .sort((a, b) => a[1] - b[1])
+      .slice(0, rememberedReserved.size - REMEMBERED_MAX);
+    for (const [id] of oldest) rememberedReserved.delete(id);
+  }
+
+  function saveRemembered() {
+    if (!hasChromeApi()) return;
+    try {
+      chrome.storage.local.set({ rememberedReserved: Object.fromEntries(rememberedReserved) });
+    } catch (_) {
+      /* запомним только до перезагрузки */
+    }
+  }
+
+  function rememberReservedItem(id) {
+    if (!id || rememberedReserved.has(id)) return;
+    rememberedReserved.set(id, Date.now());
+    pruneRemembered();
+    saveRemembered();
+  }
+
+  function forgetReservedItem(id) {
+    if (!id || !rememberedReserved.has(id)) return;
+    rememberedReserved.delete(id);
+    saveRemembered();
+  }
+
+  function loadRemembered(value) {
+    rememberedReserved.clear();
+    if (value && typeof value === 'object') {
+      for (const [id, ts] of Object.entries(value)) {
+        if (/^\d{5,}$/.test(id)) rememberedReserved.set(id, Number(ts) || 0);
+      }
+    }
+  }
+
   function detectPageReserved() {
     if (!isItemPage()) return false;
     const root = document.querySelector(ITEM_VIEW_SELECTOR);
@@ -269,6 +327,10 @@
   function isReserved(item) {
     const titleEl = item.querySelector(TITLE_SELECTOR);
     const descriptionEl = item.querySelector(DESCRIPTION_SELECTOR);
+
+    // 0. Объявление уже видели зарезервированным на его странице.
+    const rememberedId = cardId(item);
+    if (rememberedId && rememberedReserved.has(rememberedId)) return true;
 
     // 1. Бейджи: проверяем весь текст контейнера, даже если внутри SVG-иконка.
     for (const badge of item.querySelectorAll(BADGE_SELECTOR)) {
@@ -460,6 +522,19 @@
       // повторяем несколько раз, но не бесконечно.
       pageStatusTries += 1;
       state.pageReserved = detectPageReserved();
+    }
+
+    // Страница объявления: запоминаем ID, если товар в резерве, и снимаем
+    // пометку, если резерв снят (проверяем только после полной проверки).
+    if (isItemPage()) {
+      const itemId = itemIdFromUrl(location.pathname);
+      if (itemId) {
+        if (state.pageReserved) {
+          rememberReservedItem(itemId);
+        } else if (pageStatusTries >= 5) {
+          forgetReservedItem(itemId);
+        }
+      }
     }
     if (isHomePage()) markHomeCards();
     for (const item of document.querySelectorAll(ITEM_SELECTOR)) processItem(item);
@@ -1055,6 +1130,13 @@
         state.showPill = changes.showPill.newValue !== false;
         renderPill();
       }
+      if (changes.rememberedReserved) {
+        loadRemembered(changes.rememberedReserved.newValue);
+        for (const item of document.querySelectorAll(ITEM_SELECTOR)) {
+          checkedSignatures.delete(item);
+        }
+        if (state.enabled) scanAll();
+      }
     });
 
     chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -1084,9 +1166,11 @@
         pillPos: null,
         pillPosVersion: 0,
         uiVersion: 0,
+        rememberedReserved: {},
       },
       (result) => {
         if (!chrome.runtime.lastError && result) {
+          loadRemembered(result.rememberedReserved);
           if (result.uiVersion >= UI_VERSION) {
             state.showPill = result.showPill === true;
           } else {
