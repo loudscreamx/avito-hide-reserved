@@ -82,6 +82,35 @@ const listPage = await loadContentPage(`<!doctype html><html><body>
   recPage.window.close();
 }
 
+// В реальной ленте карточка рекомендаций лежит в ячейке display:grid —
+// скрывать нужно ячейку, иначе в сетке остаётся пустое место.
+{
+  const gridPage = await loadContentPage(`<!doctype html><html><body>
+    <div class="list" style="display: grid; grid-template-columns: 250px 250px">
+      <div class="cell">
+        <div data-marker="bx-recommendations-block-item">
+          <a href="/r1" data-marker="item-title">Забронированная кофемашина</a>
+          <div class="styles-galleryBadge-x"><span>Забронировано</span></div>
+        </div>
+      </div>
+      <div class="cell">
+        <div data-marker="bx-recommendations-block-item">
+          <a href="/r2" data-marker="item-title">Обычный принтер</a>
+        </div>
+      </div>
+    </div>
+  </body></html>`, 'https://www.avito.ru/moskva');
+  const doc = gridPage.window.document;
+  const cells = [...doc.querySelectorAll('.cell')];
+  const cards = [...doc.querySelectorAll('[data-marker="bx-recommendations-block-item"]')];
+
+  check(results, 'в сетке скрывается ячейка, а не карточка',
+    cells[0].getAttribute('data-avr-reserved') === '1' &&
+    !cards[0].hasAttribute('data-avr-reserved'));
+  check(results, 'соседняя ячейка не тронута', !cells[1].hasAttribute('data-avr-reserved'));
+  gridPage.window.close();
+}
+
 // Авито рисует блок статуса после гидратации: плашка должна догнать.
 {
   const late = await loadContentPage(

@@ -134,7 +134,7 @@
     try {
       return chrome.runtime.getManifest().version;
     } catch (_) {
-      return '2.1.0';
+      return '2.1.1';
     }
   }
 
@@ -329,11 +329,33 @@
     if (checkedSignatures.get(item) === sig) return;
     checkedSignatures.set(item, sig);
 
+    const target = hidingTarget(item);
     if (isReserved(item)) {
-      item.setAttribute(RESERVED_ATTR, '1');
-    } else if (item.hasAttribute(RESERVED_ATTR)) {
-      item.removeAttribute(RESERVED_ATTR);
+      target.setAttribute(RESERVED_ATTR, '1');
+    } else if (target.hasAttribute(RESERVED_ATTR)) {
+      target.removeAttribute(RESERVED_ATTR);
     }
+  }
+
+  // Карточка рекомендаций лежит внутри ячейки сетки: сама она —
+  // bx-recommendations-block-item, а её прямой предок — элемент grid-контейнера.
+  // Скрываем именно ячейку, иначе в ленте остаётся дыра.
+  function hidingTarget(item) {
+    if (!item.matches('[data-marker="bx-recommendations-block-item"]')) return item;
+    let el = item;
+    for (let depth = 0; depth < 8; depth += 1) {
+      const parent = el.parentElement;
+      if (!parent || parent === document.body) break;
+      let display = '';
+      try {
+        display = getComputedStyle(parent).display;
+      } catch (_) {
+        display = '';
+      }
+      if (display === 'grid' || display === 'inline-grid') return el;
+      el = parent;
+    }
+    return item;
   }
 
   /* ------------------------------- очередь ------------------------------- */
